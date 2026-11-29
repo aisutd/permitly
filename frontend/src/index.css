@@ -1288,3 +1288,102 @@ footer {
     transition-duration: 0.01ms !important;
   }
 }
+
+.assessment-error {
+  border: 1px solid #e3b5a8;
+  background: #fbeeea;
+  color: #8a2f1c;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+.assessment-error button {
+  margin-top: 8px;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: #8a2f1c;
+  color: #fff;
+  cursor: pointer;
+}
+
+.citation-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+a.citation-chip {
+  display: inline-block;
+  text-decoration: none;
+}
+.chat-loading {
+  display: flex;
+  gap: 6px;
+  padding: 8px 0;
+}
+.chat-loading span:not(.sr-only) {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #9a9a9a;
+  animation: chat-dot 1s infinite ease-in-out;
+}
+.chat-loading span:nth-child(2) { animation-delay: 0.15s; }
+.chat-loading span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes chat-dot {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-4px); }
+}
+.chat-not-found {
+  border: 1px solid #e6cf8f;
+  background: #fbf3dc;
+  color: #6b5210;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.chat-error {
+  border: 1px solid #e3b5a8;
+  background: #fbeeea;
+  color: #8a2f1c;
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.chat-error button {
+  margin-top: 8px;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: #8a2f1c;
+  color: #fff;
+  cursor: pointer;
+}
+.detail-requirements {
+  margin-top: 16px;
+}
+.detail-requirements ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+}
+.detail-empty {
+  color: #6b6b6b;
+  font-size: 14px;
+}
+.skeleton-stack {
+  display: grid;
+  gap: 8px;
+}
+.skeleton-line {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: #e8e2d6;
+  animation: skeleton-pulse 1.2s infinite ease-in-out;
+}
+.skeleton-line.short { width: 60%; }
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}

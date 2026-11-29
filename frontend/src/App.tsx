@@ -6,6 +6,9 @@ import {
   useState,
 } from "react";
 import usaMap from "@svg-maps/usa";
+import { ask, classify, getState } from "@/api/client";
+import type { Citation, ClassifyResult, StateDetail } from "@/api/types";
+
 
 type RiskLevel = "strict" | "moderate" | "lenient";
 type BusinessType = "P2P payments" | "Remittance" | "Crypto" | "Payroll";
@@ -151,6 +154,49 @@ type Assessment = {
   demo: boolean;
 };
 
+type ChatMessage =
+  | { id: string; role: "user"; text: string }
+  | { id: string; role: "assistant"; status: "loading" }
+  | {
+      id: string;
+      role: "assistant";
+      status: "answered";
+      text: string;
+      citations: Citation[];
+    }
+  | { id: string; role: "assistant"; status: "not_found" }
+  | {
+      id: string;
+      role: "assistant";
+      status: "error";
+      text: string;
+      question: string;
+    };
+
+// convertor to translate the diff words to API and Figma Make
+function toAssessment(result: ClassifyResult): Assessment {
+  const p = result.probability;
+  const confidence =
+    p >= 0.8 || p <= 0.2 ? "High" : p >= 0.65 || p <= 0.35 ? "Medium" : "Low";
+  const [firstReason, ...otherReasons] = result.reasons;
+
+  return {
+    result:
+      result.risk === "high"
+        ? "license-likely"
+        : result.risk === "low"
+          ? "likely-exempt"
+          : "unclear",
+    confidence,
+    reason: firstReason ?? "No explanation was returned.",
+    chips:
+      otherReasons.length > 0
+        ? otherReasons
+        : [`${Math.round(p * 100)}% likelihood`],
+    demo: false,
+  };
+}
+
 const suggestedQuestions = [
   {
     id: "texas-bond",
@@ -178,7 +224,7 @@ const suggestedQuestions = [
 export default function App() {
   const texas = usaMap.locations.find((state) => state.id === "tx");
   const [selectedExampleId, setSelectedExampleId] = useState("remittance");
-  const [description, setDescription] = useState(examples[0].description);
+  const [description, setDescription] = useState<string>(examples[0].description);  
   const [assessment, setAssessment] = useState<Assessment>({
     result: examples[0].result,
     confidence: examples[0].confidence,
@@ -186,6 +232,8 @@ export default function App() {
     chips: examples[0].chips,
     demo: false,
   });
+
+  const [assessError, setAssessError] = useState("");
   const [isAssessing, setIsAssessing] = useState(false);
   const [selectedId, setSelectedId] = useState("tx");
   const [businessType, setBusinessType] =
@@ -193,14 +241,19 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [chatOpen, setChatOpen] = useState(false);
   const [chatQuery, setChatQuery] = useState("");
-  const [selectedSuggestionId, setSelectedSuggestionId] = useState<
-    string | null
-  >(null);
-  const [citationExpanded, setCitationExpanded] = useState(false);
-  const [chatFollowUp, setChatFollowUp] = useState<{
-    question: string;
-    answer: string;
-  } | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const busy = messages.some(
+    (m) => m.role === "assistant" && m.status === "loading",
+  );
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
+
+  const [stateDetail, setStateDetail] = useState<StateDetail | null>(null);
+  const [detailStatus, setDetailStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
+  const [detailError, setDetailError] = useState("");
+  const [detailReload, setDetailReload] = useState(0);
+
   const assessmentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const selectedState = useMemo(
@@ -213,9 +266,31 @@ export default function App() {
   const selectedProfile = getProfile(selectedState.id, businessType);
   const selectedExample =
     examples.find((example) => example.id === selectedExampleId) ?? examples[0];
-  const selectedSuggestion = suggestedQuestions.find(
-    (suggestion) => suggestion.id === selectedSuggestionId,
-  );
+  
+  useEffect(() => {
+    let cancelled = false;
+    setDetailStatus("loading");
+    getState(selectedId.toUpperCase())
+      .then((detail) => {
+        if (cancelled) return;
+        setStateDetail(detail);
+        setDetailStatus("success");
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setDetailError(
+          e instanceof Error ? e.message : "Something went wrong. Please try again.",
+        );
+        setDetailStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, detailReload]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   useEffect(
     () => () => {
@@ -242,7 +317,27 @@ export default function App() {
     });
   }
 
-  function assessDescription() {
+  async function assessDescription() {
+  const text = description.trim();
+  if (!text) {
+    setAssessError("Please describe your product first.");
+    return;
+  }
+  setAssessError("");
+  setIsAssessing(true);
+  try {
+    const result = await classify(text);
+    setAssessment(toAssessment(result));
+  } catch (e) {
+    setAssessError(
+      e instanceof Error ? e.message : "Something went wrong. Please try again.",
+    );
+  } finally {
+    setIsAssessing(false);
+  }
+}
+
+  function assessDescriptionOld() {
     if (assessmentTimer.current) {
       clearTimeout(assessmentTimer.current);
     }
@@ -298,33 +393,59 @@ export default function App() {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setChatOpen(true);
+    sendQuestion(query);
+  }
+
+  async function runAsk(question: string, id: string) {
+    let reply: ChatMessage;
+    try {
+      const result = await ask(question, selectedId.toUpperCase());
+      reply =
+        result.status === "answered"
+          ? {
+            id,
+            role: "assistant",
+            status: "answered",
+            text: result.answer,
+            citations: result.citations,
+          }
+          : { id, role: "assistant", status: "not_found" };
+    } catch (e) {
+      reply = {
+        id,
+        role: "assistant",
+        status: "error",
+        text:
+          e instanceof Error
+            ? e.message
+            : "Something went wrong. Please try again.",
+        question,
+      };
+    }
+    setMessages((prev) => prev.map((m) => (m.id === id ? reply : m)));
+  }
+
+  function sendQuestion(raw: string) {
+    const question = raw.trim();
+    if (!question || busy) return;
+    const loadingId = crypto.randomUUID();
+    setMessages((prev) => [
+      ...prev,
+      { id: crypto.randomUUID(), role: "user", text: question },
+      { id: loadingId, role: "assistant", status: "loading" },
+    ]);
+    void runAsk(question, loadingId);
+  }
+
+  function retryQuestion(id: string, question: string) {
+    const loading: ChatMessage = { id, role: "assistant", status: "loading" };
+    setMessages((prev) => prev.map((m) => (m.id === id ? loading : m)));
+    void runAsk(question, id);
   }
 
   function handleChatSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmedQuery = chatQuery.trim();
-    if (!trimmedQuery) {
-      return;
-    }
-
-    const matchedState = usaMap.locations.find((state) =>
-      chatQuery.toLowerCase().includes(state.name.toLowerCase()),
-    );
-
-    if (matchedState) {
-      const profile = getProfile(matchedState.id, businessType);
-      setSelectedId(matchedState.id);
-      setChatFollowUp({
-        question: trimmedQuery,
-        answer: `${matchedState.name}: ${profile.bond}. ${profile.fees}. ${profile.note}`,
-      });
-    } else {
-      setChatFollowUp({
-        question: trimmedQuery,
-        answer:
-          "Name a U.S. state and ask about its bond requirement, fees, or licensing risk.",
-      });
-    }
+    sendQuestion(chatQuery);
     setChatQuery("");
   }
 
@@ -407,7 +528,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={assessDescription}
-                  disabled={isAssessing}
+                  disabled={isAssessing || !description.trim()}
                 >
                   Assess
                 </button>
@@ -420,6 +541,15 @@ export default function App() {
               2 Assess
             </p>
             <div className="scenario-card assessment-card">
+              {assessError && !isAssessing && (
+                <div role="alert" className="assessment-error">
+                  <p>{assessError}</p>
+                  <button type="button" onClick={assessDescription}>
+                  Try again
+                  </button>
+                </div>
+              )}
+            
               {isAssessing ? (
                 <div className="assessment-progress" role="status">
                   <span>Checking state statutes…</span>
@@ -588,6 +718,41 @@ export default function App() {
                 <strong>{selectedProfile.fees}</strong>
               </div>
             </div>
+            <div className="detail-requirements" aria-live="polite">
+              {detailStatus === "loading" && (
+                <div className="skeleton-stack" role="status" aria-label="Loading requirements">
+                  <span className="skeleton-line" />
+                  <span className="skeleton-line" />
+                  <span className="skeleton-line short" />
+                </div>
+              )}
+
+              {detailStatus === "error" && (
+                <div role="alert" className="assessment-error">
+                  <p>{detailError}</p>
+                  <button type="button" onClick={() => setDetailReload((n) => n + 1)}>
+                    Try again
+                  </button>
+                </div>
+              )}
+
+              {detailStatus === "success" &&
+                stateDetail &&
+                (stateDetail.requirements.length > 0 ? (
+                  <>
+                    <p className="scenario-label">Requirements</p>
+                    <ul>
+                      {stateDetail.requirements.map((r) => (
+                        <li key={r}>{r}</li>
+                      ))}
+                    </ul>
+                  </>
+                ) : (
+                  <p className="detail-empty">
+                    No requirements on file for {selectedState.name} yet.
+                  </p>
+                ))}
+            </div>
           </div>
         </div>
       </section>
@@ -642,15 +807,10 @@ export default function App() {
               <div>
                 {suggestedQuestions.map((suggestion) => (
                   <button
-                    className={
-                      selectedSuggestionId === suggestion.id ? "active" : ""
-                    }
                     key={suggestion.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedSuggestionId(suggestion.id);
-                      setCitationExpanded(false);
-                    }}
+                    disabled={busy}
+                    onClick={() => sendQuestion(suggestion.question)}
                   >
                     {suggestion.question}
                   </button>
@@ -659,58 +819,81 @@ export default function App() {
             </div>
 
             <div className="chat-thread" aria-live="polite">
-              {selectedSuggestion ? (
-                <>
-                  <div className="chat-message user-message">
-                    <span>User</span>
-                    <p>{selectedSuggestion.question}</p>
-                  </div>
-                  <div className="chat-message assistant-message">
-                    <div className="assistant-label">
-                      <span className="answer-mark" aria-hidden="true">
-                        P
-                      </span>
-                      Permitly
-                    </div>
-                    <p>{selectedSuggestion.answer}</p>
-                    <button
-                      className="citation-chip"
-                      type="button"
-                      aria-expanded={citationExpanded}
-                      onClick={() => setCitationExpanded((expanded) => !expanded)}
-                    >
-                      {selectedSuggestion.citation}
-                    </button>
-                    {citationExpanded && (
-                      <div className="citation-excerpt">
-                        Statute excerpt: [placeholder]
-                      </div>
-                    )}
-                  </div>
-                </>
-              ) : (
+              {messages.length === 0 && (
                 <div className="chat-empty">
                   Select a suggested question or ask about any state’s rules.
                 </div>
               )}
 
-              {chatFollowUp && (
-                <>
-                  <div className="chat-message user-message">
-                    <span>User</span>
-                    <p>{chatFollowUp.question}</p>
-                  </div>
-                  <div className="chat-message assistant-message">
+              {messages.map((m) => {
+                if (m.role === "user") {
+                  return (
+                    <div className="chat-message user-message" key={m.id}>
+                      <span>User</span>
+                      <p>{m.text}</p>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="chat-message assistant-message" key={m.id}>
                     <div className="assistant-label">
                       <span className="answer-mark" aria-hidden="true">
                         P
                       </span>
                       Permitly
                     </div>
-                    <p>{chatFollowUp.answer}</p>
+
+                    {m.status === "loading" && (
+                      <div className="chat-loading" role="status">
+                        <span />
+                        <span />
+                        <span />
+                        <em className="sr-only">Searching the sources…</em>
+                      </div>
+                    )}
+
+                    {m.status === "answered" && (
+                      <>
+                        <p>{m.text}</p>
+                        <div className="citation-list">
+                          {m.citations.map((c) => (
+                            <a
+                              className="citation-chip"
+                              key={c.chunkId}
+                              href={c.sourceUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title={`Retrieved ${c.retrievedAt}`}
+                            >
+                              {c.state} {c.section}
+                            </a>
+                          ))}
+                        </div>
+                      </>
+                    )}
+
+                    {m.status === "not_found" && (
+                      <p className="chat-not-found">
+                        I couldn’t find this in the sources I have, so I won’t guess. Try
+                        rephrasing, or pick a different state on the map.
+                      </p>
+                    )}
+
+                    {m.status === "error" && (
+                      <div className="chat-error" role="alert">
+                        <p>{m.text}</p>
+                        <button
+                          type="button"
+                          onClick={() => retryQuestion(m.id, m.question)}
+                        >
+                          Try again
+                        </button>
+                      </div>
+                    )}
                   </div>
-                </>
-              )}
+                );
+              })}
+              <div ref={chatEndRef} />
             </div>
 
             <form className="chat-input" onSubmit={handleChatSubmit}>
