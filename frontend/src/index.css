@@ -1399,3 +1399,17 @@ a.citation-chip {
   0%, 100% { opacity: 0.5; }
   50% { opacity: 1; }
 }
+.chat-disclaimer {
+  padding: 12px 24px;
+  margin: 0;
+
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+
+  color: #64748b;
+  background-color: #f8f6f1;
+
+  border-bottom: 1px solid #e5e2dc;
+}

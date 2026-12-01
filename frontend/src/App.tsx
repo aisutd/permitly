@@ -763,10 +763,13 @@ export default function App() {
         </div>
       </section>
 
-      <footer>
-        <span>Sample data for product exploration</span>
-        <span>Not legal advice · verify with state regulators</span>
-      </footer>
+    <footer>
+      <span>Demo only · Sample data, not verified legal requirements</span>
+      <span>
+      Permitly provides preliminary information, not legal advice.
+      Verify requirements with state regulators or qualified legal counsel.
+      </span>
+    </footer>
 
       {chatOpen && (
         <>
@@ -807,6 +810,11 @@ export default function App() {
                 </svg>
               </button>
             </div>
+            <p className="chat-disclaimer" role="note">
+             Demo responses may be incomplete or outdated.
+             Verify licensing requirements with official state sources.
+             This is not legal advice.
+            </p>
 
             <div className="chat-suggestions">
               <p>Suggested questions</p>
