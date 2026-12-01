@@ -57,6 +57,10 @@ const stateRecords = new Map<string, StateRecord>([
   }],
 ]);
 
+const statesByName = [...mapLocations].sort((first, second) =>
+  first.name.localeCompare(second.name),
+);
+
 const sourceDateFormat = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
   timeZone: "UTC",
@@ -100,6 +104,7 @@ function getProfile(stateId: string) {
 
   return {
     risk: band?.className ?? "no-data",
+    bandName: band?.name ?? "No data",
     bond,
     fees: formatAmount(applicationFee),
   };
@@ -230,6 +235,7 @@ type ChatMessage =
       status: "error";
       text: string;
       question: string;
+      stateCode: string;
     };
 
 // convertor to translate the diff words to API and Figma Make
@@ -302,6 +308,12 @@ export default function App() {
   const busy = messages.some(
     (m) => m.role === "assistant" && m.status === "loading",
   );
+  const chatDialogRef = useRef<HTMLDialogElement>(null);
+  const chatCloseRef = useRef<HTMLButtonElement>(null);
+  const chatSendRef = useRef<HTMLButtonElement>(null);
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const chatQuestionRef = useRef<HTMLInputElement>(null);
+  const chatOpenerRef = useRef<HTMLElement | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   const [stateDetail, setStateDetail] = useState<StateDetail | null>(null);
@@ -347,8 +359,18 @@ export default function App() {
   }, [selectedId, detailReload]);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    const dialog = chatDialogRef.current;
+    if (chatOpen && dialog && !dialog.open) {
+      dialog.showModal();
+      chatQuestionRef.current?.focus({ preventScroll: true });
+    }
+  }, [chatOpen]);
+
+  useEffect(() => {
+    const end = chatEndRef.current;
+    const thread = end?.parentElement;
+    if (thread) thread.scrollTop = thread.scrollHeight;
+  }, [chatOpen, messages]);
 
   useEffect(
     () => () => {
@@ -450,14 +472,17 @@ export default function App() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    chatOpenerRef.current =
+      submitter instanceof HTMLElement ? submitter : null;
     setChatOpen(true);
     sendQuestion(query);
   }
 
-  async function runAsk(question: string, id: string) {
+  async function runAsk(question: string, id: string, stateCode: string) {
     let reply: ChatMessage;
     try {
-      const result = await ask(question, selectedId.toUpperCase());
+      const result = await ask(question, stateCode);
       reply =
         result.status === "answered"
           ? {
@@ -478,6 +503,7 @@ export default function App() {
             ? e.message
             : "Something went wrong. Please try again.",
         question,
+        stateCode,
       };
     }
     setMessages((prev) => prev.map((m) => (m.id === id ? reply : m)));
@@ -492,23 +518,28 @@ export default function App() {
       { id: crypto.randomUUID(), role: "user", text: question },
       { id: loadingId, role: "assistant", status: "loading" },
     ]);
-    void runAsk(question, loadingId);
+    chatQuestionRef.current?.focus();
+    void runAsk(question, loadingId, selectedId.toUpperCase());
   }
 
-  function retryQuestion(id: string, question: string) {
+  function retryQuestion(id: string, question: string, stateCode: string) {
+    if (busy) return;
+    chatQuestionRef.current?.focus();
     const loading: ChatMessage = { id, role: "assistant", status: "loading" };
     setMessages((prev) => prev.map((m) => (m.id === id ? loading : m)));
-    void runAsk(question, id);
+    void runAsk(question, id, stateCode);
   }
 
   function handleChatSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!chatQuery.trim() || busy) return;
     sendQuestion(chatQuery);
     setChatQuery("");
   }
 
   return (
     <main className="page-shell">
+      <a className="skip-link" href="#assess">Skip to assessment</a>
       <header className="site-header">
         <a className="brand" href="#" aria-label="Permitly home">
           <span className="brand-mark" aria-hidden="true">
@@ -537,7 +568,7 @@ export default function App() {
         <span>3 Explore states</span>
       </div>
 
-      <section className="hero" id="assess" aria-labelledby="page-title">
+      <section className="hero" id="assess" tabIndex={-1} aria-labelledby="page-title">
         <div className="hero-copy">
           <h1 id="page-title">
             <span className="headline-line">Know where your product</span>
@@ -578,6 +609,7 @@ export default function App() {
               <textarea
                 className="scenario-input"
                 id="product-description"
+                ref={descriptionRef}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
                 rows={3}
@@ -599,17 +631,28 @@ export default function App() {
               2 Assess
             </p>
             <div className="scenario-card assessment-card">
+              <p className="sr-only" role="status">
+                {isAssessing
+                  ? "Checking state statutes…"
+                  : !assessError && `Classifier result: ${classifierResults[assessment.result]}. Confidence: ${assessment.confidence}. ${assessment.reason}`}
+              </p>
               {assessError && !isAssessing && (
                 <div role="alert" className="assessment-error">
                   <p>{assessError}</p>
-                  <button type="button" onClick={assessDescription}>
-                  Try again
+                  <button
+                    type="button"
+                    onClick={() => {
+                      descriptionRef.current?.focus();
+                      void assessDescription();
+                    }}
+                  >
+                    Try again
                   </button>
                 </div>
               )}
             
               {isAssessing ? (
-                <div className="assessment-progress" role="status">
+                <div className="assessment-progress">
                   <span>Checking state statutes…</span>
                   <div className="progress-track" aria-hidden="true">
                     <span />
@@ -636,7 +679,7 @@ export default function App() {
                       )}
                     </div>
                   </div>
-                  <div className="result-reason" id="how-it-works">
+                  <div className="result-reason" id="how-it-works" tabIndex={-1}>
                     <p className="result-reason-title">Why this result</p>
                     <p>{assessment.reason}</p>
                     <div
@@ -652,7 +695,7 @@ export default function App() {
               )}
             </div>
 
-            <form className="prompt-bar" id="ask" onSubmit={handleSubmit}>
+            <form className="prompt-bar" id="ask" tabIndex={-1} onSubmit={handleSubmit}>
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
@@ -674,7 +717,7 @@ export default function App() {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="What's the bond requirement in Texas?"
               />
-              <button type="submit">
+              <button type="submit" aria-haspopup="dialog">
                 Ask Permitly
                 <span aria-hidden="true">↗</span>
               </button>
@@ -682,7 +725,7 @@ export default function App() {
           </section>
         </div>
 
-        <div className="map-panel" id="state-map">
+        <div className="map-panel" id="state-map" tabIndex={-1}>
           <p className="section-step">3 Explore states</p>
           <div className="map-heading">
             <div>
@@ -692,12 +735,32 @@ export default function App() {
             <span className="map-count">{stateRecords.size} states with data</span>
           </div>
 
+          <div className="state-picker">
+            <label htmlFor="state-picker">Select a state</label>
+            <select
+              id="state-picker"
+              value={selectedId}
+              aria-controls="state-details"
+              onChange={(event) =>
+                selectState(
+                  event.currentTarget.value,
+                  statesByName[event.currentTarget.selectedIndex].name,
+                )
+              }
+            >
+              {statesByName.map((state) => (
+                <option key={state.id} value={state.id}>
+                  {state.name} · {getProfile(state.id).bandName}
+                </option>
+              ))}
+            </select>
+          </div>
           <div className="map-wrap">
             <svg
               className="usa-map"
               viewBox={usaMap.viewBox}
               role="group"
-              aria-label="Interactive map of maximum surety bonds by state"
+              aria-label="Maximum surety bonds by state"
             >
               {mapLocations.map((state) => {
                 const profile = getProfile(state.id);
@@ -712,7 +775,7 @@ export default function App() {
                     key={state.id}
                     d={state.path}
                     role="button"
-                    tabIndex={0}
+                    tabIndex={-1}
                     aria-label={summary}
                     aria-pressed={selectedId === state.id}
                     onClick={() => selectState(state.id, state.name)}
@@ -742,16 +805,16 @@ export default function App() {
             ))}
           </div>
 
-          <section className="state-detail" aria-labelledby="state-detail-title">
-            <section className="state-detail-heading">
+          <section id="state-details" className="state-detail" aria-labelledby="state-detail-title">
+            <div className="state-detail-heading">
               <div>
                 <p className="scenario-label">Selected state</p>
                 <h3 id="state-detail-title">{selectedState.name}</h3>
               </div>
-              <span className={`level-pill ${selectedProfile.risk}`}>
-                {selectedProfile.risk === "no-data" ? "No data" : selectedProfile.risk}
-              </span>
-            </section>
+            </div>
+            <p className="state-band" role="status">
+              {selectedState.name} · Maximum bond category: {selectedProfile.bandName}
+            </p>
             {selectedRecord ? (
               <StateRequirements record={selectedRecord} profile={selectedProfile} />
             ) : (
@@ -772,19 +835,33 @@ export default function App() {
     </footer>
 
       {chatOpen && (
-        <>
-          <button
-            className="chat-backdrop"
-            type="button"
-            aria-label="Close Permitly chat"
-            onClick={() => setChatOpen(false)}
-          />
-          <aside
-            className="chat-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="chat-title"
-          >
+        <dialog
+          ref={chatDialogRef}
+          className="chat-panel"
+          aria-labelledby="chat-title"
+          aria-describedby="chat-disclaimer"
+          onClose={() => {
+            setChatOpen(false);
+            chatOpenerRef.current?.focus();
+          }}
+          onClick={(event) => {
+            const dialog = event.currentTarget;
+            if (event.target === dialog && event.clientX < dialog.getBoundingClientRect().left) {
+              dialog.close();
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Tab") return;
+            const first = chatCloseRef.current;
+            const last = chatSendRef.current;
+            const boundary = event.shiftKey ? first : last;
+            const destination = event.shiftKey ? last : first;
+            if (event.target === boundary && destination) {
+              event.preventDefault();
+              destination.focus();
+            }
+          }}
+        >
             <div className="chat-header">
               <div>
                 <p className="scenario-label">Compliance assistant</p>
@@ -792,9 +869,10 @@ export default function App() {
               </div>
               <button
                 className="chat-close"
+                ref={chatCloseRef}
                 type="button"
                 aria-label="Close chat"
-                onClick={() => setChatOpen(false)}
+                onClick={() => chatDialogRef.current?.close()}
               >
                 <svg
                   aria-hidden="true"
@@ -810,7 +888,7 @@ export default function App() {
                 </svg>
               </button>
             </div>
-            <p className="chat-disclaimer" role="note">
+            <p className="chat-disclaimer" id="chat-disclaimer" role="note">
              Demo responses may be incomplete or outdated.
              Verify licensing requirements with official state sources.
              This is not legal advice.
@@ -832,7 +910,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="chat-thread" aria-live="polite">
+            <div className="chat-thread" role="log" aria-label="Chat messages" tabIndex={0}>
               {messages.length === 0 && (
                 <div className="chat-empty">
                   Select a suggested question or ask about any state’s rules.
@@ -898,7 +976,8 @@ export default function App() {
                         <p>{m.text}</p>
                         <button
                           type="button"
-                          onClick={() => retryQuestion(m.id, m.question)}
+                          disabled={busy}
+                          onClick={() => retryQuestion(m.id, m.question, m.stateCode)}
                         >
                           Try again
                         </button>
@@ -919,14 +998,18 @@ export default function App() {
                 value={chatQuery}
                 onChange={(event) => setChatQuery(event.target.value)}
                 placeholder="Ask about any state’s rules…"
-                autoFocus
+                ref={chatQuestionRef}
               />
-              <button type="submit" aria-label="Send question">
-                ↗
+              <button
+                type="submit"
+                ref={chatSendRef}
+                aria-label="Send question"
+                aria-disabled={busy || !chatQuery.trim()}
+              >
+                <span aria-hidden="true">↗</span>
               </button>
             </form>
-          </aside>
-        </>
+        </dialog>
       )}
     </main>
   );

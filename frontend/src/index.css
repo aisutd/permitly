@@ -698,6 +698,62 @@ h1 .headline-accent {
   text-transform: uppercase;
 }
 
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 12px;
+  z-index: 12;
+  transform: translateY(calc(-100% - 16px));
+  border-radius: 8px;
+  padding: 12px;
+  background: #17253f;
+  color: white;
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+#assess,
+#ask,
+#state-map,
+#how-it-works {
+  scroll-margin-top: 76px;
+}
+
+.state-picker {
+  display: grid;
+  max-width: 22rem;
+  gap: 5px;
+  margin-bottom: 12px;
+  color: #344258;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.state-picker select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #657084;
+  border-radius: 8px;
+  padding-inline: 10px;
+  background: #fffdf8;
+  color: #17253f;
+  font-size: 16px;
+}
+
+.state-band {
+  margin: 0 0 12px;
+  color: #344258;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.page-shell :is(a, button, input, textarea, select, .chat-thread):focus-visible {
+  outline: 2px solid #235c8e;
+  outline-offset: 3px;
+}
+
 .map-wrap {
   position: relative;
   padding: 6px 0 2px;
@@ -915,29 +971,36 @@ h1 .headline-accent {
   text-underline-offset: 2px;
 }
 
-.chat-backdrop {
+.chat-panel {
   position: fixed;
-  z-index: 20;
-  inset: 0;
-  cursor: default;
+  inset: 0 0 0 auto;
+  width: min(460px, 100%);
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
   border: 0;
+  border-left: 1px solid rgb(23 37 63 / 12%);
+  background: #f8f5ee;
+  box-shadow: -24px 0 70px rgb(23 37 63 / 18%);
+}
+
+.chat-panel[open] {
+  display: flex;
+  flex-direction: column;
+  animation: chat-enter 240ms ease-out;
+}
+
+.chat-panel::backdrop {
   background: rgb(10 18 33 / 40%);
   backdrop-filter: blur(3px);
 }
 
-.chat-panel {
-  position: fixed;
-  z-index: 21;
-  top: 0;
-  right: 0;
-  display: flex;
-  width: min(460px, 100%);
-  height: 100vh;
-  flex-direction: column;
-  border-left: 1px solid rgb(23 37 63 / 12%);
-  background: #f8f5ee;
-  box-shadow: -24px 0 70px rgb(23 37 63 / 18%);
-  animation: chat-enter 240ms ease-out;
+html:has(.chat-panel[open]) {
+  overflow: hidden;
 }
 
 .chat-header {
@@ -958,8 +1021,9 @@ h1 .headline-accent {
 
 .chat-close {
   display: grid;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   cursor: pointer;
   place-items: center;
   border: 1px solid rgb(23 37 63 / 11%);
@@ -980,6 +1044,7 @@ h1 .headline-accent {
 
 .chat-thread {
   display: flex;
+  min-height: 7rem;
   flex: 1;
   flex-direction: column;
   gap: 18px;
@@ -1054,6 +1119,7 @@ h1 .headline-accent {
 
 .chat-message p {
   margin: 0;
+  overflow-wrap: anywhere;
   border-radius: 15px;
   padding: 13px 15px;
   font-size: 13px;
@@ -1147,7 +1213,8 @@ h1 .headline-accent {
 }
 
 .chat-input button {
-  width: 43px;
+  width: 44px;
+  min-height: 44px;
   cursor: pointer;
   border: 0;
   border-radius: 12px;
@@ -1226,8 +1293,28 @@ footer {
 }
 
 @media (max-width: 820px) {
+  .site-header {
+    position: relative;
+    height: auto;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding-block: 10px;
+  }
+
   .primary-nav {
-    display: none;
+    position: static;
+    order: 1;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    transform: none;
+  }
+
+  .primary-nav a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    font-size: 12px;
   }
 }
 
@@ -1238,10 +1325,6 @@ footer {
 
   .page-shell {
     padding-inline: 20px;
-  }
-
-  .site-header {
-    height: 62px;
   }
 
   .hero {
@@ -1308,11 +1391,28 @@ footer {
   }
 
   footer {
-    gap: 20px;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
   }
 
-  footer span:last-child {
-    display: none;
+  .scenario-input,
+  .prompt-bar input,
+  .chat-input input {
+    font-size: 16px;
+  }
+
+  .chat-header,
+  .chat-thread,
+  .chat-disclaimer,
+  .chat-suggestions,
+  .chat-input {
+    padding-inline: 16px;
+  }
+
+  .chat-suggestions button {
+    min-height: 32px;
+    font-size: 11px;
   }
 }
 
@@ -1321,6 +1421,7 @@ footer {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
 }
