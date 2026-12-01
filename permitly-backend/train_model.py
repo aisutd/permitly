@@ -12,6 +12,8 @@ Run it:
   python train_model.py --data data/labeled_descriptions.csv
 Optional (also compare with embeddings, needs: pip install sentence-transformers):
   python train_model.py --data data/labeled_descriptions.csv --compare
+Optional (similar examples by meaning instead of by words):
+  python train_model.py --data data/labeled_descriptions.csv --similar-examples embeddings
 
 The data file can be .csv or .json. It needs a text column (description) and a
 risk column with High / Medium / Low. Any other column (why, source_file, ...)
@@ -126,10 +128,11 @@ def fold_scores(name: str, estimator, X, y, cv) -> None:
     print(f"  High recall : {rec.mean():.2f} (+/- {rec.std():.2f})   per fold: {[round(float(v), 2) for v in rec]}\n")
 
 
-# Missing a High-risk business is the worst mistake, so errors on "High" cost double,
-# "Medium" 1.5x, "Low" 1x. Settings were chosen by repeated cross-validation on the
-# v3 data (see the explanation that came with this file).
-CLASS_WEIGHT = {"High": 2.0, "Medium": 1.5, "Low": 1.0}
+# Missing a High-risk business is the worst mistake, so errors on "High" cost 1.5x.
+# Medium and Low stay at 1x. (The first version also weighted Medium 1.5x; repeated
+# cross-validation showed that only hurt Low/Medium recall without helping High recall.
+# See STATUS.md, section "Classifier comparison".)
+CLASS_WEIGHT = {"High": 1.5, "Medium": 1.0, "Low": 1.0}
 
 
 def new_logistic_regression() -> LogisticRegression:
@@ -147,7 +150,7 @@ def new_tfidf_pipeline():
     return make_pipeline(new_vectorizer(), new_logistic_regression())
 
 
-def main(data_path: str, model_type: str, compare: bool) -> None:
+def main(data_path: str, model_type: str, compare: bool, similar: str = "tfidf") -> None:
     df = load_data(data_path)
     texts = df["description"].tolist()
     labels = df["label"].to_numpy()
@@ -189,7 +192,7 @@ def main(data_path: str, model_type: str, compare: bool) -> None:
     # Only runs with --compare (or --model embeddings).
     # -----------------------------------------------------------------------
     X_emb = None
-    if compare or model_type == "embeddings":
+    if compare or model_type == "embeddings" or similar == "embeddings":
         print("Creating embeddings (the first run downloads a small model, please wait)...")
         X_emb = risk_model.embed(texts)
         emb_clf = new_logistic_regression().fit(X_emb[train_idx], labels[train_idx])
@@ -228,6 +231,11 @@ def main(data_path: str, model_type: str, compare: bool) -> None:
     final_clf = new_logistic_regression().fit(X_final, labels)
     nn = NearestNeighbors(n_neighbors=min(3, len(df)), metric="cosine", algorithm="brute").fit(X_final)
 
+    if similar == "embeddings":
+        # Neighbours by MEANING (same idea as the teammate's predict.py). The classifier itself
+        # is unchanged; only the "3 most similar examples" come from sentence embeddings.
+        extra["nn_emb"] = NearestNeighbors(n_neighbors=min(3, len(df)), metric="cosine", algorithm="brute").fit(X_emb)
+
     bundle = {"model_type": model_type, "clf": final_clf, "nn": nn,
               "texts": texts, "labels": labels.tolist(), **extra}
     risk_model.MODEL_PATH.parent.mkdir(exist_ok=True)
@@ -242,5 +250,7 @@ if __name__ == "__main__":
                         help="Which model to SAVE for the API (default: tfidf)")
     parser.add_argument("--compare", action="store_true",
                         help="Also train + score the embeddings model (needs sentence-transformers)")
+    parser.add_argument("--similar-examples", choices=["tfidf", "embeddings"], default="tfidf",
+                        help="How to find the 3 similar examples: by words (default) or by meaning (needs sentence-transformers)")
     args = parser.parse_args()
-    main(args.data, args.model, args.compare)
+    main(args.data, args.model, args.compare, args.similar_examples)

@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Permitly</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f1f5f9; color: #0f172a; font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 800px; margin: 28px auto; padding: 0 16px 60px; }
+  h1 { font-size: 24px; margin: 0 0 2px; }
+  .sub { color: #475569; margin: 0 0 14px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+  .tab { background: #e2e8f0; color: #334155; border: 0; border-radius: 8px 8px 0 0; padding: 9px 18px; font: inherit; font-weight: 600; cursor: pointer; }
+  .tab.on { background: #2563eb; color: #fff; }
+  .panel { display: none; } .panel.on { display: block; }
+  textarea, select { width: 100%; padding: 11px; font: inherit; border: 2px solid #94a3b8; border-radius: 10px; background: #fff; color: inherit; }
+  textarea { min-height: 120px; resize: vertical; }
+  textarea:focus, select:focus { outline: none; border-color: #2563eb; }
+  label { display: block; font-size: 13px; color: #475569; margin: 10px 0 4px; }
+  .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
+  button.go { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 10px 22px; font: inherit; font-weight: 600; cursor: pointer; }
+  button.go:disabled { background: #94a3b8; cursor: wait; }
+  .chip { background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; color: #334155; cursor: pointer; }
+  .chip:hover { border-color: #2563eb; color: #2563eb; }
+  .status { color: #475569; } .hint { color: #64748b; font-size: 13px; }
+  .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin-top: 16px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #475569; margin: 16px 0 6px; }
+  h2:first-child { margin-top: 0; }
+  .badge { display: inline-block; color: #fff; font-weight: 700; font-size: 22px; letter-spacing: 1px; padding: 6px 18px; border-radius: 8px; }
+  .bar { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+  .bar .name { width: 64px; } .bar .pct { width: 44px; text-align: right; }
+  .bar .track { flex: 1; background: #e2e8f0; border-radius: 6px; height: 12px; overflow: hidden; }
+  .bar .fill { display: block; height: 100%; }
+  .warn { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 8px 12px; border-radius: 6px; margin-top: 12px; font-size: 14px; }
+  .err { background: #fef2f2; border-left: 4px solid #ef4444; padding: 8px 12px; border-radius: 6px; margin-top: 16px; }
+  .none { background: #f8fafc; border: 2px dashed #94a3b8; border-radius: 12px; padding: 18px; margin-top: 16px; text-align: center; }
+  .none strong { font-size: 17px; display: block; margin-bottom: 4px; }
+  .answer { white-space: pre-wrap; }
+  ol.sources { margin: 0; padding-left: 0; list-style: none; }
+  ol.sources li { border-top: 1px solid #e2e8f0; padding: 9px 0; }
+  ol.sources li:first-child { border-top: 0; }
+  ol.sources a { font-weight: 600; color: #2563eb; word-break: break-word; }
+  .num { display: inline-block; min-width: 28px; font-weight: 700; color: #475569; }
+  .ex { border-top: 1px solid #e2e8f0; padding: 8px 0; font-size: 14px; }
+  .tag { font-weight: 700; margin-right: 6px; text-transform: uppercase; }
+  ul.reasons { margin: 0; padding-left: 20px; }
+  details { margin-top: 14px; font-size: 13px; }
+  pre { background: #f1f5f9; padding: 10px; border-radius: 8px; overflow: auto; }
+  .foot { margin-top: 26px; font-size: 12px; color: #64748b; }
+  .mockbar { display: none; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 6px 12px; margin-bottom: 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Permitly</h1>
+  <p class="sub">State money transmitter licensing: check the risk of a business, or ask the statutes.</p>
+  <div id="mockbar" class="mockbar"></div>
+
+  <div class="tabs">
+    <button class="tab on" id="tab-check" type="button">Check my business</button>
+    <button class="tab" id="tab-risk" type="button">Risk only</button>
+    <button class="tab" id="tab-ask" type="button">Ask the statutes</button>
+  </div>
+
+  <section class="panel on" id="panel-check">
+    <label for="cdesc">What are you planning to do with money? Mention the state if you can.</label>
+    <textarea id="cdesc" placeholder="Example: I will transfer money to family members in Texas through my app and hold it until they pick it up."></textarea>
+    <label for="cstate">State to search the laws for</label>
+    <select id="cstate">
+      <option value="auto">Detect from my description</option>
+      <option value="">Any state</option>
+      <option value="TX">TX - Texas</option>
+      <option value="NY">NY - New York</option>
+      <option value="PA">PA - Pennsylvania</option>
+    </select>
+    <div class="row">
+      <button class="go" id="go-check" type="button">Check risk and laws</button>
+      <span class="status" id="status-check"></span>
+      <span class="hint">Ctrl + Enter also works.</span>
+    </div>
+    <div class="hint" style="margin-top:8px">You get two separate results: the <b>risk level</b> (from a classifier trained on labeled business descriptions)
+      and the <b>laws</b> found by searching the statutes. The statute index covers Texas, New York and Pennsylvania.</div>
+    <div id="out-check"></div>
+  </section>
+
+  <section class="panel" id="panel-risk">
+    <label for="desc">Describe what the business does with money (in English)</label>
+    <textarea id="desc" placeholder="Example: We let gig workers send money to family in Mexico and we hold the funds until the recipient picks them up."></textarea>
+    <div class="row">
+      <button class="go" id="go-risk" type="button">Check risk</button>
+      <span class="status" id="status-risk"></span>
+      <span class="hint">Ctrl + Enter also works.</span>
+    </div>
+    <div id="out-risk"></div>
+  </section>
+
+  <section class="panel" id="panel-ask">
+    <label for="q">Your question about licensing law</label>
+    <textarea id="q" placeholder="Example: Who needs a money transmission license?"></textarea>
+    <label for="state">State</label>
+    <select id="state">
+      <option value="">Any state</option>
+      <option value="TX">TX - Texas</option>
+      <option value="NY">NY - New York</option>
+      <option value="PA">PA - Pennsylvania</option>
+    </select>
+    <div class="hint" style="margin-top:4px">The statute index covers Texas, New York and Pennsylvania.</div>
+    <div class="row" id="chips"></div>
+    <div class="row">
+      <button class="go" id="go-ask" type="button">Ask</button>
+      <span class="status" id="status-ask"></span>
+    </div>
+    <div id="out-ask"></div>
+  </section>
+
+  <p class="foot">Information only, not legal advice. Answers come from the statute text we have; always check the linked official source.</p>
+</main>
+<script>
+  // Which server to call. Default: the server that served this page.
+  // Try the fake API with:  ?api=http://127.0.0.1:4010   (python mocks/mock_server.py)
+  var API = (new URLSearchParams(location.search).get("api") || "").replace(/\/+$/, "");
+  var COLORS = { high: "#dc2626", medium: "#d97706", low: "#16a34a" };
+  var EXAMPLES = [["Who needs a money transmission license?", "TX"], ["What is the effective date?", "PA"],
+                  ["What happens if a licensee violates the law?", "NY"]];
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+  function safeUrl(u) { try { var x = new URL(u); return (x.protocol === "http:" || x.protocol === "https:") ? x.href : null; } catch (e) { return null; } }
+
+  if (API) { var mb = $("mockbar"); mb.style.display = "block"; mb.textContent = "Using API: " + API + (/:4010$/.test(API) ? "  (fake data from the mock server)" : ""); }
+
+  // ---------- tabs ----------
+  function show(which) {
+    ["check", "risk", "ask"].forEach(function (n) {
+      $("tab-" + n).classList.toggle("on", n === which);
+      $("panel-" + n).classList.toggle("on", n === which);
+    });
+  }
+  $("tab-check").addEventListener("click", function () { show("check"); });
+  $("tab-risk").addEventListener("click", function () { show("risk"); });
+  $("tab-ask").addEventListener("click", function () { show("ask"); });
+
+  // ---------- one call to the API ----------
+  async function post(path, body) {
+    var res = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    var data = null;
+    try { data = await res.json(); } catch (e) { /* not JSON */ }
+    return { ok: res.ok, status: res.status, data: data };
+  }
+  function showError(out, r) {
+    clear(out);
+    var e = r && r.data && r.data.error;
+    var box = el("div", "err", e ? e.message : "Something went wrong (HTTP " + r.status + ").");
+    if (e && e.request_id) box.appendChild(el("div", "hint", "Request id: " + e.request_id));
+    out.appendChild(box);
+  }
+  function networkError(out) { clear(out); out.appendChild(el("div", "err", "Cannot reach the server. Is it running?")); }
+  function rawJson(card, d) {
+    var det = el("details"); det.appendChild(el("summary", null, "Show raw JSON")); det.appendChild(el("pre", null, JSON.stringify(d, null, 2))); card.appendChild(det);
+  }
+
+  // ---------- RISK ----------
+  function renderRisk(d, out) {
+    clear(out);
+    var card = el("div", "card");
+    var badge = el("span", "badge", d.risk_level.toUpperCase());
+    badge.style.background = COLORS[d.risk_level] || "#64748b";
+    card.appendChild(badge);
+    card.appendChild(el("span", "hint", "  probability " + Math.round(d.probability * 100) + "%"));
+
+    if (d.probabilities && Object.keys(d.probabilities).length) {
+      card.appendChild(el("h2", null, "How sure is the model?"));
+      ["high", "medium", "low"].forEach(function (n) {
+        var p = d.probabilities[n] || 0, row = el("div", "bar");
+        row.appendChild(el("span", "name", n));
+        var track = el("span", "track"), fill = el("span", "fill");
+        fill.style.width = (p * 100) + "%"; fill.style.background = COLORS[n];
+        track.appendChild(fill); row.appendChild(track); row.appendChild(el("span", "pct", Math.round(p * 100) + "%"));
+        card.appendChild(row);
+      });
+    }
+    if (d.reasons && d.reasons.length) {
+      card.appendChild(el("h2", null, "Top reasons"));
+      var ul = el("ul", "reasons"); d.reasons.forEach(function (r) { ul.appendChild(el("li", null, r)); }); card.appendChild(ul);
+    }
+    (d.warnings || []).forEach(function (w) { card.appendChild(el("div", "warn", "Check this result: " + w)); });
+    if (d.similar_examples && d.similar_examples.length) {
+      card.appendChild(el("h2", null, "Most similar labeled examples"));
+      d.similar_examples.forEach(function (x) {
+        var row = el("div", "ex"), tag = el("span", "tag", x.label);
+        tag.style.color = COLORS[x.label] || "#64748b";
+        row.appendChild(tag); row.appendChild(el("span", "hint", "similarity " + x.similarity.toFixed(2) + " - "));
+        row.appendChild(document.createTextNode(x.description)); card.appendChild(row);
+      });
+    }
+    rawJson(card, d); out.appendChild(card);
+  }
+
+  async function runRisk() {
+    var text = $("desc").value.trim(), out = $("out-risk"), btn = $("go-risk"), st = $("status-risk");
+    if (!text) { showError(out, { status: 422, data: { error: { message: "Please describe the business first." } } }); return; }
+    btn.disabled = true; st.textContent = "Checking...";
+    try {
+      var r = await post("/classify", { description: text });
+      if (r.ok) renderRisk(r.data, out); else showError(out, r);
+    } catch (e) { networkError(out); } finally { btn.disabled = false; st.textContent = ""; }
+  }
+
+  // ---------- ASK (RAG) ----------
+  function renderAsk(d, out, title) {
+    clear(out);
+    if (title) out.appendChild(el("h2", null, title));
+    var cites = d.citations || [];
+
+    // No documents -> say so clearly. (found=false, or an answer that has nothing to cite.)
+    if (!d.found || cites.length === 0) {
+      var none = el("div", "none");
+      none.appendChild(el("strong", null, "No documents found"));
+      none.appendChild(el("div", null, d.message || "Nothing in the statutes we have answers this question."));
+      none.appendChild(el("div", "hint", "Try other words, or pick a different state."));
+      out.appendChild(none); return;
+    }
+
+    var card = el("div", "card");
+    card.appendChild(el("h2", null, "Answer"));
+    card.appendChild(el("div", "answer", d.answer));
+    card.appendChild(el("h2", null, "Documents (" + cites.length + ")"));
+    var ol = el("ol", "sources");
+    cites.forEach(function (c, i) {
+      var li = el("li");
+      li.appendChild(el("span", "num", "[" + (i + 1) + "]"));
+      var href = safeUrl(c.source_url), label = c.state + " - " + c.section;
+      if (href) { var a = el("a", null, label); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; li.appendChild(a); }
+      else li.appendChild(el("strong", null, label));
+      li.appendChild(el("div", "hint", "chunk " + c.chunk_id + "  |  retrieved " + c.retrieval_date));
+      ol.appendChild(li);
+    });
+    card.appendChild(ol); rawJson(card, d); out.appendChild(card);
+  }
+
+  async function runAsk() {
+    var q = $("q").value.trim(), state = $("state").value, out = $("out-ask"), btn = $("go-ask"), st = $("status-ask");
+    if (!q) { showError(out, { status: 422, data: { error: { message: "Please type a question first." } } }); return; }
+    btn.disabled = true; st.textContent = "Searching the statutes...";
+    try {
+      var body = { question: q }; if (state) body.state = state;
+      var r = await post("/ask", body);
+      if (r.ok) renderAsk(r.data, out); else showError(out, r);
+    } catch (e) { networkError(out); } finally { btn.disabled = false; st.textContent = ""; }
+  }
+
+  // ---------- CHECK MY BUSINESS: risk classifier + statute search in one go ----------
+  var STATES = { AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut",
+    DE: "Delaware", DC: "District of Columbia", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana",
+    IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan",
+    MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire",
+    NJ: "New Jersey", NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma",
+    OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas",
+    UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming" };
+
+  // Find the states named in the text, in the order they appear. "West Virginia" is not also counted as "Virginia".
+  function detectStates(text) {
+    var work = " " + text.toLowerCase() + " ", found = [];
+    Object.keys(STATES).sort(function (a, b) { return STATES[b].length - STATES[a].length; }).forEach(function (code) {
+      var name = STATES[code].toLowerCase(), at = work.search(new RegExp("[^a-z]" + name + "[^a-z]"));
+      if (at !== -1) { found.push([at, code]); work = work.replace(name, " ".repeat(name.length)); }
+    });
+    return found.sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; });
+  }
+
+  async function runCheck() {
+    var text = $("cdesc").value.trim(), pick = $("cstate").value, out = $("out-check"), btn = $("go-check"), st = $("status-check");
+    if (!text) { showError(out, { status: 422, data: { error: { message: "Please describe what you plan to do first." } } }); return; }
+    var states = pick === "auto" ? detectStates(text) : (pick ? [pick] : []), note = "";
+    if (states.length > 3) { note = "You mentioned " + states.length + " states. Showing the laws for the first 3."; states = states.slice(0, 3); }
+    var targets = states.length ? states : [null];                       // null = search the laws of every state
+    var question = ("Does this activity require a money transmitter license? " + text).slice(0, 950);
+
+    btn.disabled = true; clear(out); st.textContent = "Checking risk and searching the laws...";
+    try {
+      var jobs = [post("/classify", { description: text })];
+      targets.forEach(function (s) { jobs.push(post("/ask", s ? { question: question, state: s } : { question: question })); });
+      var results = await Promise.allSettled(jobs);                     // one part failing does not hide the other
+
+      function show1(result, box, render) {
+        if (result.status === "rejected") networkError(box);
+        else if (result.value.ok) render(result.value.data, box);
+        else showError(box, result.value);
+      }
+      out.appendChild(el("h2", null, "1. Risk level (from the classifier)"));
+      var riskBox = el("div"); out.appendChild(riskBox); show1(results[0], riskBox, renderRisk);
+
+      out.appendChild(el("h2", null, "2. What the laws say (from the statutes)"));
+      if (note) out.appendChild(el("div", "warn", note));
+      targets.forEach(function (s, i) {
+        var box = el("div"); out.appendChild(box);
+        var title = s ? STATES[s] + " (" + s + ")" : "All states in the index";
+        show1(results[i + 1], box, function (d, b) { renderAsk(d, b, title); });
+      });
+    } catch (e) { networkError(out); } finally { btn.disabled = false; st.textContent = ""; }
+  }
+
+  // ---------- wiring ----------
+  EXAMPLES.forEach(function (ex) {
+    var b = el("button", "chip", ex[0]); b.type = "button";
+    b.addEventListener("click", function () { $("q").value = ex[0]; $("state").value = ex[1]; });
+    $("chips").appendChild(b);
+  });
+  $("go-check").addEventListener("click", runCheck);
+  $("go-risk").addEventListener("click", runRisk);
+  $("go-ask").addEventListener("click", runAsk);
+  [["cdesc", runCheck], ["desc", runRisk], ["q", runAsk]].forEach(function (p) {
+    $(p[0]).addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") p[1](); });
+  });
+</script>
+</body>
+</html>

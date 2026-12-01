@@ -1,0 +1,20 @@
+{
+  "found": true,
+  "answer": "Mock answer: a person may need a license before moving money for other people [1][2]. This is placeholder text for UI testing.",
+  "citations": [
+    {
+      "state": "TX",
+      "section": "Sec. 152.101.",
+      "source_url": "https://example.com/mock-statute/tx",
+      "chunk_id": "mock-tx-chunk-0101",
+      "retrieval_date": "2026-11-10"
+    },
+    {
+      "state": "TX",
+      "section": "Sec. 152.102.",
+      "source_url": "https://example.com/mock-statute/tx",
+      "chunk_id": "mock-tx-chunk-0102",
+      "retrieval_date": "2026-11-10"
+    }
+  ]
+}

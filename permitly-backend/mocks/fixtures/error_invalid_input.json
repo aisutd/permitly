@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "invalid_input",
+    "message": "description must not be empty",
+    "request_id": "mock0422"
+  }
+}

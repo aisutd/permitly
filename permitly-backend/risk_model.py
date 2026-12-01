@@ -12,11 +12,14 @@ Two ways to turn text into numbers are supported:
 This file does NOT train anything. Training happens in train_model.py.
 """
 
+import logging
 from pathlib import Path
 
 import joblib
 import numpy as np
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+
+log = logging.getLogger("permitly.risk")
 
 # Where the trained model is saved (train_model.py creates this file).
 MODEL_PATH = Path("models/risk_model.joblib")
@@ -48,6 +51,13 @@ def embed(texts: list[str]) -> np.ndarray:
             )
         _embedder = SentenceTransformer(EMBED_MODEL_NAME)
     return _embedder.encode(texts, normalize_embeddings=True)
+
+
+def set_embedder(model) -> None:
+    """Reuse an already loaded SentenceTransformer (the RAG one is the same all-MiniLM-L6-v2),
+    so the server keeps ONE copy of the embedding model in memory."""
+    global _embedder
+    _embedder = model
 
 
 def load_model() -> dict:
@@ -134,7 +144,17 @@ def predict_risk(description: str) -> dict:
     }
 
     # (b) kNN: find the closest labeled descriptions.
-    distances, indices = bundle["nn"].kneighbors(vector)
+    # If the model was trained with --similar-examples embeddings, neighbours are found by MEANING
+    # (sentence embeddings), which is better for paraphrases. If the embedding model is not
+    # available we quietly fall back to the word-based neighbours.
+    distances = indices = None
+    if bundle.get("nn_emb") is not None:
+        try:
+            distances, indices = bundle["nn_emb"].kneighbors(embed([description]))
+        except Exception as error:  # noqa: BLE001
+            log.warning("Semantic neighbours unavailable (%s); using word-based neighbours.", type(error).__name__)
+    if distances is None:
+        distances, indices = bundle["nn"].kneighbors(vector)
     similar_examples = []
     for distance, idx in zip(distances[0], indices[0]):
         similar_examples.append(

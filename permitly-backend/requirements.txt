@@ -11,3 +11,5 @@ supabase
 # for tests only:
 pytest
 httpx
+pyyaml
+jsonschema

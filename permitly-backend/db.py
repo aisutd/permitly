@@ -48,3 +48,16 @@ def log_request(row: dict) -> None:
             log.warning("Could not save request log to Supabase: %s", type(error).__name__)
 
     threading.Thread(target=_insert, daemon=True).start()
+
+
+# ---------------------------------------------------------------------------
+# Task B4: state extraction data (table "states", see supabase/schema.sql)
+# ---------------------------------------------------------------------------
+def fetch_states() -> list[dict]:
+    """All rows of the states table, ordered by code."""
+    return get_client().table("states").select("*").order("code").execute().data or []
+
+
+def fetch_state(code: str) -> dict | None:
+    rows = get_client().table("states").select("*").eq("code", code.upper()).limit(1).execute().data or []
+    return rows[0] if rows else None

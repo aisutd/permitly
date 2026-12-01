@@ -1,0 +1,7 @@
+# RAG (the /ask endpoint). Heavy: sentence-transformers installs PyTorch.
+-r requirements.txt
+chromadb
+sentence-transformers
+requests
+beautifulsoup4
+pypdf

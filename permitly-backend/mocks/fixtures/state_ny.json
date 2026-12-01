@@ -1,0 +1,18 @@
+{
+  "code": "NY",
+  "name": "New York",
+  "bond": {
+    "min": null,
+    "max": null,
+    "formula_text": "Formula-based; see source"
+  },
+  "net_worth": null,
+  "fees": {
+    "application": 3000,
+    "annual": null,
+    "text": null
+  },
+  "timeline": null,
+  "source_url": "https://example.com/mock-statute/ny",
+  "last_updated": "2026-10-10"
+}

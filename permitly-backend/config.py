@@ -38,7 +38,7 @@ LLM_RETRY_WAIT_SECONDS = _float("LLM_RETRY_WAIT_SECONDS", 5)  # B7: wait before 
 # Frontend addresses that may call this API (comma separated). "*" = everyone (dev only!).
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173").split(",") if o.strip()]
 MAX_DESCRIPTION_CHARS = _int("MAX_DESCRIPTION_CHARS", 2000)   # B3: "too long" limit
-MIN_DESCRIPTION_CHARS = _int("MIN_DESCRIPTION_CHARS", 10)
+MIN_DESCRIPTION_CHARS = _int("MIN_DESCRIPTION_CHARS", 1)   # openapi.yaml: minLength 1
 
 # ----- Rate limit (B8) -----
 RATE_LIMIT_PER_MINUTE = _int("RATE_LIMIT_PER_MINUTE", 20)     # per IP, per endpoint
@@ -52,3 +52,10 @@ LOG_TO_SUPABASE = os.getenv("LOG_TO_SUPABASE", "false").lower() in ("1", "true",
 
 # ----- Models -----
 PRELOAD_EMBEDDINGS = os.getenv("PRELOAD_EMBEDDINGS", "false").lower() in ("1", "true", "yes")
+
+# ----- RAG /ask (task B5, B6) -----
+# "llm"        = an LLM writes a short answer from the retrieved statute text (needs LLM_API_KEY)
+# "extractive" = no LLM: the answer is the retrieved excerpts themselves (the teammate's offline mode)
+ASK_ANSWER_MODE = os.getenv("ASK_ANSWER_MODE", "llm").lower()
+ASK_TOP_K = _int("ASK_TOP_K", 4)                # how many statute passages to retrieve
+MAX_QUESTION_CHARS = _int("MAX_QUESTION_CHARS", 1000)

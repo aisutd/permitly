@@ -1,0 +1,47 @@
+{
+  "risk_level": "high",
+  "probability": 0.73,
+  "reasons": [
+    "Mentions \"send\", a phrase common in high-risk descriptions",
+    "Mentions \"send money\", a phrase common in high-risk descriptions",
+    "Mentions \"family\", a phrase common in high-risk descriptions"
+  ],
+  "probabilities": {
+    "high": 0.73,
+    "medium": 0.15,
+    "low": 0.12
+  },
+  "top_reasons": [
+    {
+      "term": "send",
+      "weight": 0.41
+    },
+    {
+      "term": "send money",
+      "weight": 0.33
+    },
+    {
+      "term": "family",
+      "weight": 0.27
+    }
+  ],
+  "similar_examples": [
+    {
+      "description": "Mock example: an app that lets users send money to relatives in other countries.",
+      "label": "high",
+      "similarity": 0.58
+    },
+    {
+      "description": "Mock example: a wallet that holds customer funds and pays out to bank accounts abroad.",
+      "label": "high",
+      "similarity": 0.51
+    },
+    {
+      "description": "Mock example: a store that accepts cash and wires it to recipients in another country.",
+      "label": "high",
+      "similarity": 0.44
+    }
+  ],
+  "needs_review": false,
+  "warnings": []
+}
