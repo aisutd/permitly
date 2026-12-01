@@ -3,7 +3,7 @@
 
 def test_page_is_served_and_uses_classify_and_ask(client):
     html = client.get("/").text
-    assert "Risk only" in html and "Ask the statutes" in html
+    assert "Check my business" in html and "Ask the statutes" in html and "Risk only" not in html
     assert '"/classify"' in html and '"/ask"' in html and "/assess" not in html
 
 
