@@ -3,144 +3,276 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Permitly</title>
+<title>Permitly: will your money movement need a license?</title>
+<meta name="color-scheme" content="light">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
+  :root {
+    --paper: #dbe8e2;      /* security paper */
+    --paper-line: #c3d7ce;
+    --bond: #f8fbf9;       /* bond paper */
+    --ink: #12212e;        /* cheque ink */
+    --muted: #4a5f55;
+    --green: #1b6a4e;     /* treasury green */
+    --green-deep: #0f4a38;
+    --brass: #a97c1c;
+    --line: #b3c9bf;
+    --high: #b42318; --medium: #b45309; --low: #157f43;
+    --serif: "Old Standard TT", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    color-scheme: light;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #f1f5f9; color: #0f172a; font: 15px/1.55 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
-  main { max-width: 800px; margin: 28px auto; padding: 0 16px 60px; }
-  h1 { font-size: 24px; margin: 0 0 2px; }
-  .sub { color: #475569; margin: 0 0 14px; }
-  .tabs { display: flex; gap: 6px; margin-bottom: 14px; }
-  .tab { background: #e2e8f0; color: #334155; border: 0; border-radius: 8px 8px 0 0; padding: 9px 18px; font: inherit; font-weight: 600; cursor: pointer; }
-  .tab.on { background: #2563eb; color: #fff; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; color: var(--ink); font: 400 1rem/1.6 var(--sans);
+    background-color: var(--paper);
+    /* fine wave lines, like the tint printed on cheque paper */
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='20'%3E%3Cpath d='M0 10 Q24 0 48 10 T96 10' fill='none' stroke='%23c3d7ce' stroke-width='1'/%3E%3Cpath d='M0 14 Q24 4 48 14 T96 14' fill='none' stroke='%23c3d7ce' stroke-width='1' opacity='.6'/%3E%3C/svg%3E");
+  }
+  a { color: var(--green); }
+  :focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+
+  /* ---------- header: an engraved band ---------- */
+  .band { position: relative; overflow: hidden; background: var(--green-deep); color: var(--bond);
+          border-bottom: 1px solid var(--brass); box-shadow: 0 4px 0 var(--green-deep), 0 5px 0 var(--brass); }
+  .band .rosette { position: absolute; right: -70px; top: 50%; width: 360px; height: 360px; transform: translateY(-50%); opacity: .55; pointer-events: none; }
+  .band-inner { position: relative; max-width: 900px; margin: 0 auto; padding: 18px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+  .wordmark { font: 700 1.9rem/1 var(--serif); letter-spacing: .01em; }
+  .coin { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; flex: none;
+          font: 700 .8rem/1 var(--serif); color: var(--green-deep); background: #fff6dc; border: 2px solid var(--brass);
+          box-shadow: inset 0 0 0 2px #fff6dc, inset 0 0 0 3px #d9bd75; }
+
+  main { max-width: 900px; margin: 0 auto; padding: 34px 20px 70px; }
+  h1 { font: 700 2.5rem/1.1 var(--serif); font-size: clamp(1.9rem, 4.6vw, 2.9rem); letter-spacing: -.01em; margin: 0 0 10px; max-width: 18em; color: var(--green-deep); }
+  .lede { margin: 0 0 26px; max-width: 40em; color: var(--muted); font-size: 1.08rem; }
+
+  .mockbar { display: none; margin: 0 0 18px; padding: 8px 14px; border: 2px dashed var(--brass); background: #fff6dc; font-size: .9rem; }
+
+  /* ---------- tabs like cheque-book dividers ---------- */
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; padding-left: 8px; }
+  .tab { appearance: none; cursor: pointer; font: 600 .95rem/1 var(--sans); color: var(--muted); white-space: nowrap;
+         background: #cddfd7; border: 1px solid var(--line); border-bottom: 0; border-radius: 4px 4px 0 0; padding: 12px 18px 11px; }
+  .tab:hover { color: var(--ink); background: #d6e6df; }
+  .tab[aria-selected="true"] { color: var(--ink); background: var(--bond); border-top: 3px solid var(--brass); padding-top: 10px; margin-bottom: -1px; position: relative; z-index: 1; }
+
+  /* ---------- the cheque (form) ---------- */
+  .cheque { position: relative; background: var(--bond); border: 1px solid var(--green-deep); border-radius: 3px; padding: 26px 26px 22px;
+            box-shadow: inset 0 0 0 5px var(--bond), inset 0 0 0 6px var(--line), 0 3px 0 var(--green-deep); }
   .panel { display: none; } .panel.on { display: block; }
-  textarea, select { width: 100%; padding: 11px; font: inherit; border: 2px solid #94a3b8; border-radius: 10px; background: #fff; color: inherit; }
-  textarea { min-height: 120px; resize: vertical; }
-  textarea:focus, select:focus { outline: none; border-color: #2563eb; }
-  label { display: block; font-size: 13px; color: #475569; margin: 10px 0 4px; }
-  .row { display: flex; align-items: center; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
-  button.go { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 10px 22px; font: inherit; font-weight: 600; cursor: pointer; }
-  button.go:disabled { background: #94a3b8; cursor: wait; }
-  .chip { background: #fff; border: 1px solid #cbd5e1; border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; color: #334155; cursor: pointer; }
-  .chip:hover { border-color: #2563eb; color: #2563eb; }
-  .status { color: #475569; } .hint { color: #64748b; font-size: 13px; }
-  .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px; margin-top: 16px; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #475569; margin: 16px 0 6px; }
-  h2:first-child { margin-top: 0; }
-  .badge { display: inline-block; color: #fff; font-weight: 700; font-size: 22px; letter-spacing: 1px; padding: 6px 18px; border-radius: 8px; }
-  .bar { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
-  .bar .name { width: 64px; } .bar .pct { width: 44px; text-align: right; }
-  .bar .track { flex: 1; background: #e2e8f0; border-radius: 6px; height: 12px; overflow: hidden; }
+  label { display: block; font-weight: 600; margin: 0 0 6px; }
+  label + .hint { margin: -2px 0 8px; }
+  .field + .field { margin-top: 18px; }
+  textarea, select { width: 100%; font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 2px; background-color: #fff; }
+  textarea { min-height: 140px; resize: vertical; padding: 4px 14px 8px; line-height: 28px;
+             background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, #d5e4dd 27px, #d5e4dd 28px); background-position: 0 4px; }
+  select { padding: 11px 12px; appearance: auto; }
+  textarea:focus, select:focus { outline: 3px solid var(--brass); outline-offset: 0; border-color: var(--green-deep); }
+  .row { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
+  button.go { appearance: none; cursor: pointer; font: 700 1rem/1 var(--sans); color: #fff; background: var(--green); border: 0; border-radius: 2px;
+              padding: 15px 26px; box-shadow: 0 4px 0 var(--green-deep); transition: transform .08s, box-shadow .08s; }
+  button.go:hover { background: #17604a; }
+  button.go:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--green-deep); }
+  button.go:disabled { background: #8aa399; box-shadow: 0 4px 0 #6d867b; cursor: wait; }
+  .hint { color: var(--muted); font-size: .88rem; }
+  .status { display: inline-flex; align-items: center; gap: 10px; color: var(--muted); }
+  .status.busy::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff6dc, #d9bd75 70%); border: 2px solid var(--brass);
+                         animation: flip 1s linear infinite; }
+  @keyframes flip { 0% { transform: rotateY(0); } 100% { transform: rotateY(360deg); } }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center; }
+  .chip { cursor: pointer; font: 500 .88rem/1.2 var(--sans); color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 2px; padding: 7px 12px; }
+  .chip:hover { border-color: var(--green); color: var(--green-deep); }
+
+  /* ---------- results ---------- */
+  #out-check, #out-ask { margin-top: 30px; }
+  h2 { font: 700 1.4rem/1.2 var(--serif); color: var(--green-deep); margin: 30px 0 14px; padding-bottom: 8px; border-bottom: 3px double var(--line); }
+  #out-check > h2:first-child, #out-ask > h2:first-child { margin-top: 0; }
+  h3 { font: 700 1rem/1.3 var(--sans); color: var(--green-deep); margin: 22px 0 8px; }
+  .card { background: var(--bond); border: 1px solid var(--green-deep); border-radius: 2px; padding: 24px;
+          box-shadow: inset 0 0 0 4px var(--bond), inset 0 0 0 5px var(--line); }
+  .card > h3:first-child { margin-top: 0; }
+
+  .riskhead { display: flex; align-items: center; gap: 28px; flex-wrap: wrap; padding: 6px 4px 4px; }
+  .badge { display: inline-block; font: 700 2.1rem/1 var(--serif); letter-spacing: .14em; padding: .38em .7em .3em; color: var(--high);
+           border: 3px solid currentColor; outline: 1px solid currentColor; outline-offset: 3px; border-radius: 4px; transform: rotate(-4deg);
+           filter: url(#ink); animation: thud .5s cubic-bezier(.2, .8, .25, 1.15) both; }
+  @keyframes thud { 0% { transform: rotate(-14deg) scale(1.8); opacity: 0; } 55% { opacity: 1; } 100% { transform: rotate(-4deg) scale(1); opacity: 1; } }
+  .prob { display: flex; flex-direction: column; line-height: 1.1; }
+  .bigpct { font: 700 2.6rem/1 var(--serif); }
+  .problabel { font-size: .88rem; color: var(--muted); }
+
+  .bar { display: grid; grid-template-columns: 76px 1fr 46px; align-items: center; gap: 10px; margin: 9px 0; font-size: .95rem; }
+  .bar .pct { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .bar .track { display: block; height: 14px; border: 1px solid var(--line);
+                background: repeating-linear-gradient(90deg, #e8f1ed 0, #e8f1ed 9px, #d5e4dd 9px, #d5e4dd 10px); }
   .bar .fill { display: block; height: 100%; }
-  .warn { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 8px 12px; border-radius: 6px; margin-top: 12px; font-size: 14px; }
-  .err { background: #fef2f2; border-left: 4px solid #ef4444; padding: 8px 12px; border-radius: 6px; margin-top: 16px; }
-  .none { background: #f8fafc; border: 2px dashed #94a3b8; border-radius: 12px; padding: 18px; margin-top: 16px; text-align: center; }
-  .none strong { font-size: 17px; display: block; margin-bottom: 4px; }
-  .answer { white-space: pre-wrap; }
-  ol.sources { margin: 0; padding-left: 0; list-style: none; }
-  ol.sources li { border-top: 1px solid #e2e8f0; padding: 9px 0; }
-  ol.sources li:first-child { border-top: 0; }
-  ol.sources a { font-weight: 600; color: #2563eb; word-break: break-word; }
-  .num { display: inline-block; min-width: 28px; font-weight: 700; color: #475569; }
-  .ex { border-top: 1px solid #e2e8f0; padding: 8px 0; font-size: 14px; }
-  .tag { font-weight: 700; margin-right: 6px; text-transform: uppercase; }
-  ul.reasons { margin: 0; padding-left: 20px; }
-  details { margin-top: 14px; font-size: 13px; }
-  pre { background: #f1f5f9; padding: 10px; border-radius: 8px; overflow: auto; }
-  .foot { margin-top: 26px; font-size: 12px; color: #64748b; }
-  .mockbar { display: none; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 6px 12px; margin-bottom: 12px; font-size: 13px; }
+  ul.reasons { margin: 0; padding-left: 22px; }
+  ul.reasons li { padding-left: 4px; margin: 5px 0; }
+  ul.reasons li::marker { color: var(--brass); }
+  .warn { margin-top: 16px; padding: 10px 14px; border-left: 5px solid var(--medium); background: #fdf4e3; font-size: .95rem; }
+  .err { margin-top: 16px; padding: 12px 16px; border-left: 5px solid var(--high); background: #fdf0ee; }
+  .ex { padding: 10px 0; border-top: 1px solid var(--line); font-size: .95rem; }
+  .ex .tag { font-weight: 700; margin-right: 8px; }
+
+  .statehead { display: flex; align-items: center; gap: 12px; margin: 26px 0 12px; font: 700 1.25rem/1.2 var(--serif); color: var(--ink); }
+  .statehead:first-child { margin-top: 0; }
+  .answer { font: 400 1.1rem/1.7 var(--serif); white-space: pre-wrap; max-width: 66ch; }
+  ol.sources { list-style: none; margin: 0; padding: 0; }
+  ol.sources li { display: grid; grid-template-columns: 36px 1fr; column-gap: 14px; row-gap: 2px; padding: 13px 0; border-top: 1px solid var(--line); }
+  ol.sources .num { grid-row: span 2; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 50%; font: 700 .95rem/1 var(--serif);
+                    color: var(--green-deep); background: #fff6dc; border: 2px solid var(--brass); }
+  ol.sources a { font-weight: 600; overflow-wrap: anywhere; }
+  ol.sources .hint { overflow-wrap: anywhere; }
+
+  .none { margin-top: 12px; padding: 26px 20px 24px; text-align: center; border: 2px dashed #7f9c8f; border-radius: 2px;
+          background: var(--bond); }
+  .none::before { content: ""; display: block; width: 64px; height: 46px; margin: 0 auto 10px;
+                  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 46' fill='none' stroke='%231b6a4e' stroke-width='2.5' stroke-linejoin='round'%3E%3Cpath d='M4 8 Q18 2 32 8 Q46 2 60 8 V40 Q46 34 32 40 Q18 34 4 40 Z'/%3E%3Cpath d='M32 8 V40'/%3E%3Cpath d='M11 17 H25 M11 24 H25 M39 17 H53 M39 24 H53' stroke-width='2' opacity='.55'/%3E%3C/svg%3E") center / contain no-repeat; }
+  .none strong { display: block; font: 700 1.35rem/1.2 var(--serif); margin-bottom: 4px; }
+
+  details { margin-top: 18px; font-size: .88rem; color: var(--muted); }
+  details summary { cursor: pointer; }
+  pre { background: #eef5f1; border: 1px solid var(--line); padding: 12px; overflow: auto; font-size: .82rem; line-height: 1.5; }
+
+  .foot { margin-top: 44px; padding-top: 16px; border-top: 3px double var(--line); font-size: .85rem; color: var(--muted); max-width: 52em; }
+
+  @media (max-width: 640px) {
+    .cheque { padding: 20px 16px 18px; }
+    .tabs { padding-left: 0; gap: 3px; }
+    .tab { font-size: .85rem; padding: 11px 11px 10px; }
+    .tab[aria-selected="true"] { padding-top: 9px; }
+    .band .rosette { opacity: .3; right: -150px; }
+      .badge { font-size: 1.8rem; }
+    .bar { grid-template-columns: 64px 1fr 42px; }
+    button.go { width: 100%; }
+    .row { align-items: stretch; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .badge { animation: none; } .status.busy::before { animation: none; } button.go { transition: none; }
+  }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+  </filter>
+</svg>
+
+<header class="band">
+  <svg class="rosette" viewBox="-180 -180 360 360" aria-hidden="true" focusable="false"><g fill="none" stroke="#6fb59b" stroke-width=".8"><ellipse rx="150" ry="52" transform="rotate(0.0)"/><ellipse rx="150" ry="52" transform="rotate(7.5)"/><ellipse rx="150" ry="52" transform="rotate(15.0)"/><ellipse rx="150" ry="52" transform="rotate(22.5)"/><ellipse rx="150" ry="52" transform="rotate(30.0)"/><ellipse rx="150" ry="52" transform="rotate(37.5)"/><ellipse rx="150" ry="52" transform="rotate(45.0)"/><ellipse rx="150" ry="52" transform="rotate(52.5)"/><ellipse rx="150" ry="52" transform="rotate(60.0)"/><ellipse rx="150" ry="52" transform="rotate(67.5)"/><ellipse rx="150" ry="52" transform="rotate(75.0)"/><ellipse rx="150" ry="52" transform="rotate(82.5)"/><ellipse rx="150" ry="52" transform="rotate(90.0)"/><ellipse rx="150" ry="52" transform="rotate(97.5)"/><ellipse rx="150" ry="52" transform="rotate(105.0)"/><ellipse rx="150" ry="52" transform="rotate(112.5)"/><ellipse rx="150" ry="52" transform="rotate(120.0)"/><ellipse rx="150" ry="52" transform="rotate(127.5)"/><ellipse rx="150" ry="52" transform="rotate(135.0)"/><ellipse rx="150" ry="52" transform="rotate(142.5)"/><ellipse rx="150" ry="52" transform="rotate(150.0)"/><ellipse rx="150" ry="52" transform="rotate(157.5)"/><ellipse rx="150" ry="52" transform="rotate(165.0)"/><ellipse rx="150" ry="52" transform="rotate(172.5)"/><circle r="30"/><circle r="48"/><circle r="66"/><circle r="84"/><circle r="102"/></g></svg>
+  <div class="band-inner">
+    <div class="logo">
+      <span class="coin" style="width:44px;height:44px;font-size:1.25rem" aria-hidden="true">P</span>
+      <span class="wordmark">Permitly</span>
+    </div>
+  </div>
+</header>
+
 <main>
-  <h1>Permitly</h1>
-  <p class="sub">State money transmitter licensing: check the risk of a business, or ask the statutes.</p>
+  <h1>Will your money movement need a license?</h1>
+  <p class="lede">Describe what you plan to do with other people's money. Permitly rates the licensing risk and finds the state statutes that may apply.</p>
   <div id="mockbar" class="mockbar"></div>
 
-  <div class="tabs">
-    <button class="tab on" id="tab-check" type="button">Check my business</button>
-    <button class="tab" id="tab-risk" type="button">Risk only</button>
-    <button class="tab" id="tab-ask" type="button">Ask the statutes</button>
+  <div class="tabs" role="tablist" aria-label="Tools">
+    <button class="tab" id="tab-check" type="button" role="tab" aria-selected="true" aria-controls="panel-check">Check my business</button>
+    <button class="tab" id="tab-ask" type="button" role="tab" aria-selected="false" aria-controls="panel-ask" tabindex="-1">Ask the statutes</button>
   </div>
 
-  <section class="panel on" id="panel-check">
-    <label for="cdesc">What are you planning to do with money? Mention the state if you can.</label>
-    <textarea id="cdesc" placeholder="Example: I will transfer money to family members in Texas through my app and hold it until they pick it up."></textarea>
-    <label for="cstate">State to search the laws for</label>
-    <select id="cstate">
-      <option value="auto">Detect from my description</option>
-      <option value="">Any state</option>
-      <option value="TX">TX - Texas</option>
-      <option value="NY">NY - New York</option>
-      <option value="PA">PA - Pennsylvania</option>
-    </select>
-    <div class="row">
-      <button class="go" id="go-check" type="button">Check risk and laws</button>
-      <span class="status" id="status-check"></span>
-      <span class="hint">Ctrl + Enter also works.</span>
-    </div>
-    <div class="hint" style="margin-top:8px">You get two separate results: the <b>risk level</b> (from a classifier trained on labeled business descriptions)
-      and the <b>laws</b> found by searching the statutes. The statute index covers Texas, New York and Pennsylvania.</div>
-    <div id="out-check"></div>
-  </section>
+  <div class="cheque">
+    <section class="panel on" id="panel-check" role="tabpanel" aria-labelledby="tab-check">
+      <div class="field">
+        <label for="cdesc">What do you plan to do with money?</label>
+        <div class="hint">Name the state if you can, for example Texas.</div>
+        <textarea id="cdesc" placeholder="I will transfer money to family members in Texas through my app and hold it until they pick it up."></textarea>
+      </div>
+      <div class="field">
+        <label for="cstate">Search the laws of</label>
+        <select id="cstate">
+          <option value="auto">The states named in my description</option>
+          <option value="">Every state in the index</option>
+          <option value="TX">Texas (TX)</option>
+          <option value="NY">New York (NY)</option>
+          <option value="PA">Pennsylvania (PA)</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="go" id="go-check" type="button">Check risk and laws</button>
+        <span class="status" id="status-check" role="status" aria-live="polite"></span>
+      </div>
+      <p class="hint" style="margin:16px 0 0">You get two separate results. The risk level comes from a classifier trained on labeled business descriptions. The laws come from searching the statute text.</p>
+    </section>
 
-  <section class="panel" id="panel-risk">
-    <label for="desc">Describe what the business does with money (in English)</label>
-    <textarea id="desc" placeholder="Example: We let gig workers send money to family in Mexico and we hold the funds until the recipient picks them up."></textarea>
-    <div class="row">
-      <button class="go" id="go-risk" type="button">Check risk</button>
-      <span class="status" id="status-risk"></span>
-      <span class="hint">Ctrl + Enter also works.</span>
-    </div>
-    <div id="out-risk"></div>
-  </section>
+    <section class="panel" id="panel-ask" role="tabpanel" aria-labelledby="tab-ask">
+      <div class="field">
+        <label for="q">Your question about licensing law</label>
+        <textarea id="q" placeholder="Who needs a money transmission license?"></textarea>
+      </div>
+      <div class="field">
+        <label for="state">State</label>
+        <select id="state">
+          <option value="">Any state</option>
+          <option value="TX">Texas (TX)</option>
+          <option value="NY">New York (NY)</option>
+          <option value="PA">Pennsylvania (PA)</option>
+        </select>
+      </div>
+      <div class="chips" id="chips" aria-label="Sample questions"></div>
+      <div class="row">
+        <button class="go" id="go-ask" type="button">Ask</button>
+        <span class="status" id="status-ask" role="status" aria-live="polite"></span>
+      </div>
+    </section>
+  </div>
 
-  <section class="panel" id="panel-ask">
-    <label for="q">Your question about licensing law</label>
-    <textarea id="q" placeholder="Example: Who needs a money transmission license?"></textarea>
-    <label for="state">State</label>
-    <select id="state">
-      <option value="">Any state</option>
-      <option value="TX">TX - Texas</option>
-      <option value="NY">NY - New York</option>
-      <option value="PA">PA - Pennsylvania</option>
-    </select>
-    <div class="hint" style="margin-top:4px">The statute index covers Texas, New York and Pennsylvania.</div>
-    <div class="row" id="chips"></div>
-    <div class="row">
-      <button class="go" id="go-ask" type="button">Ask</button>
-      <span class="status" id="status-ask"></span>
-    </div>
-    <div id="out-ask"></div>
-  </section>
+  <div id="out-check"></div>
+  <div id="out-ask"></div>
 
-  <p class="foot">Information only, not legal advice. Answers come from the statute text we have; always check the linked official source.</p>
+  <p class="foot">Information only, not legal advice. Answers come from the statute text in our index, which covers Texas, New York and Pennsylvania. Check the linked official source before you rely on anything here.</p>
 </main>
+
 <script>
   // Which server to call. Default: the server that served this page.
   // Try the fake API with:  ?api=http://127.0.0.1:4010   (python mocks/mock_server.py)
   var API = (new URLSearchParams(location.search).get("api") || "").replace(/\/+$/, "");
-  var COLORS = { high: "#dc2626", medium: "#d97706", low: "#16a34a" };
+  var COLORS = { high: "#b42318", medium: "#b45309", low: "#157f43" };
   var EXAMPLES = [["Who needs a money transmission license?", "TX"], ["What is the effective date?", "PA"],
                   ["What happens if a licensee violates the law?", "NY"]];
+  var TABS = ["check", "ask"];
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
   function safeUrl(u) { try { var x = new URL(u); return (x.protocol === "http:" || x.protocol === "https:") ? x.href : null; } catch (e) { return null; } }
+  function busy(st, msg) { st.textContent = msg; st.classList.add("busy"); }
+  function idle(st) { st.textContent = ""; st.classList.remove("busy"); }
 
-  if (API) { var mb = $("mockbar"); mb.style.display = "block"; mb.textContent = "Using API: " + API + (/:4010$/.test(API) ? "  (fake data from the mock server)" : ""); }
+  if (API) { var mb = $("mockbar"); mb.style.display = "block"; mb.textContent = "Specimen mode: using the API at " + API + (/:4010$/.test(API) ? ". Every answer is fake data from the mock server." : "."); }
 
   // ---------- tabs ----------
-  function show(which) {
-    ["check", "risk", "ask"].forEach(function (n) {
-      $("tab-" + n).classList.toggle("on", n === which);
-      $("panel-" + n).classList.toggle("on", n === which);
+  function show(which, focus) {
+    TABS.forEach(function (n) {
+      var on = n === which;
+      $("tab-" + n).setAttribute("aria-selected", on ? "true" : "false");
+      $("tab-" + n).tabIndex = on ? 0 : -1;
+      $("panel-" + n).classList.toggle("on", on);
+      $("out-" + n).style.display = on ? "" : "none";
     });
+    if (focus) $("tab-" + which).focus();
   }
-  $("tab-check").addEventListener("click", function () { show("check"); });
-  $("tab-risk").addEventListener("click", function () { show("risk"); });
-  $("tab-ask").addEventListener("click", function () { show("ask"); });
+  TABS.forEach(function (n, i) {
+    $("tab-" + n).addEventListener("click", function () { show(n); });
+    $("tab-" + n).addEventListener("keydown", function (e) {        // arrow keys move between tabs
+      var to = e.key === "ArrowRight" ? (i + 1) % TABS.length : e.key === "ArrowLeft" ? (i + TABS.length - 1) % TABS.length : -1;
+      if (to >= 0) { e.preventDefault(); show(TABS[to], true); }
+    });
+  });
+  show("check");
 
   // ---------- one call to the API ----------
   async function post(path, body) {
@@ -152,11 +284,11 @@
   function showError(out, r) {
     clear(out);
     var e = r && r.data && r.data.error;
-    var box = el("div", "err", e ? e.message : "Something went wrong (HTTP " + r.status + ").");
+    var box = el("div", "err", e ? e.message : "Something went wrong (HTTP " + r.status + "). Try again in a moment.");
     if (e && e.request_id) box.appendChild(el("div", "hint", "Request id: " + e.request_id));
     out.appendChild(box);
   }
-  function networkError(out) { clear(out); out.appendChild(el("div", "err", "Cannot reach the server. Is it running?")); }
+  function networkError(out) { clear(out); out.appendChild(el("div", "err", "Cannot reach the server. Check that it is running, then try again.")); }
   function rawJson(card, d) {
     var det = el("details"); det.appendChild(el("summary", null, "Show raw JSON")); det.appendChild(el("pre", null, JSON.stringify(d, null, 2))); card.appendChild(det);
   }
@@ -165,13 +297,18 @@
   function renderRisk(d, out) {
     clear(out);
     var card = el("div", "card");
-    var badge = el("span", "badge", d.risk_level.toUpperCase());
-    badge.style.background = COLORS[d.risk_level] || "#64748b";
-    card.appendChild(badge);
-    card.appendChild(el("span", "hint", "  probability " + Math.round(d.probability * 100) + "%"));
+    var head = el("div", "riskhead");
+    var badge = el("span", "badge", d.risk_level.toUpperCase());      // the rubber stamp
+    badge.style.color = COLORS[d.risk_level] || "#4a5f55";
+    head.appendChild(badge);
+    var prob = el("div", "prob");
+    prob.appendChild(el("span", "bigpct", Math.round(d.probability * 100) + "%"));
+    prob.appendChild(el("span", "problabel", "model probability for this level"));
+    head.appendChild(prob);
+    card.appendChild(head);
 
     if (d.probabilities && Object.keys(d.probabilities).length) {
-      card.appendChild(el("h2", null, "How sure is the model?"));
+      card.appendChild(el("h3", null, "How sure is the model?"));
       ["high", "medium", "low"].forEach(function (n) {
         var p = d.probabilities[n] || 0, row = el("div", "bar");
         row.appendChild(el("span", "name", n));
@@ -182,36 +319,31 @@
       });
     }
     if (d.reasons && d.reasons.length) {
-      card.appendChild(el("h2", null, "Top reasons"));
+      card.appendChild(el("h3", null, "Top reasons"));
       var ul = el("ul", "reasons"); d.reasons.forEach(function (r) { ul.appendChild(el("li", null, r)); }); card.appendChild(ul);
     }
     (d.warnings || []).forEach(function (w) { card.appendChild(el("div", "warn", "Check this result: " + w)); });
     if (d.similar_examples && d.similar_examples.length) {
-      card.appendChild(el("h2", null, "Most similar labeled examples"));
+      card.appendChild(el("h3", null, "Most similar labeled examples"));
       d.similar_examples.forEach(function (x) {
         var row = el("div", "ex"), tag = el("span", "tag", x.label);
-        tag.style.color = COLORS[x.label] || "#64748b";
-        row.appendChild(tag); row.appendChild(el("span", "hint", "similarity " + x.similarity.toFixed(2) + " - "));
+        tag.style.color = COLORS[x.label] || "#4a5f55";
+        row.appendChild(tag); row.appendChild(el("span", "hint", "similarity " + x.similarity.toFixed(2) + ": "));
         row.appendChild(document.createTextNode(x.description)); card.appendChild(row);
       });
     }
     rawJson(card, d); out.appendChild(card);
   }
 
-  async function runRisk() {
-    var text = $("desc").value.trim(), out = $("out-risk"), btn = $("go-risk"), st = $("status-risk");
-    if (!text) { showError(out, { status: 422, data: { error: { message: "Please describe the business first." } } }); return; }
-    btn.disabled = true; st.textContent = "Checking...";
-    try {
-      var r = await post("/classify", { description: text });
-      if (r.ok) renderRisk(r.data, out); else showError(out, r);
-    } catch (e) { networkError(out); } finally { btn.disabled = false; st.textContent = ""; }
-  }
-
   // ---------- ASK (RAG) ----------
   function renderAsk(d, out, title) {
     clear(out);
-    if (title) out.appendChild(el("h2", null, title));
+    if (title) {
+      var m = /\(([A-Z]{2})\)/.exec(title), sh = el("div", "statehead");
+      sh.appendChild(el("span", "coin", m ? m[1] : "US"));
+      sh.appendChild(el("span", null, title));
+      out.appendChild(sh);
+    }
     var cites = d.citations || [];
 
     // No documents -> say so clearly. (found=false, or an answer that has nothing to cite.)
@@ -224,17 +356,17 @@
     }
 
     var card = el("div", "card");
-    card.appendChild(el("h2", null, "Answer"));
+    card.appendChild(el("h3", null, "Answer"));
     card.appendChild(el("div", "answer", d.answer));
-    card.appendChild(el("h2", null, "Documents (" + cites.length + ")"));
+    card.appendChild(el("h3", null, "Documents (" + cites.length + ")"));
     var ol = el("ol", "sources");
     cites.forEach(function (c, i) {
       var li = el("li");
-      li.appendChild(el("span", "num", "[" + (i + 1) + "]"));
-      var href = safeUrl(c.source_url), label = c.state + " - " + c.section;
+      li.appendChild(el("span", "num", String(i + 1)));
+      var href = safeUrl(c.source_url), label = c.state + " " + c.section;
       if (href) { var a = el("a", null, label); a.href = href; a.target = "_blank"; a.rel = "noopener noreferrer"; li.appendChild(a); }
       else li.appendChild(el("strong", null, label));
-      li.appendChild(el("div", "hint", "chunk " + c.chunk_id + "  |  retrieved " + c.retrieval_date));
+      li.appendChild(el("div", "hint", "Retrieved " + c.retrieval_date + "   Chunk " + c.chunk_id));
       ol.appendChild(li);
     });
     card.appendChild(ol); rawJson(card, d); out.appendChild(card);
@@ -242,13 +374,13 @@
 
   async function runAsk() {
     var q = $("q").value.trim(), state = $("state").value, out = $("out-ask"), btn = $("go-ask"), st = $("status-ask");
-    if (!q) { showError(out, { status: 422, data: { error: { message: "Please type a question first." } } }); return; }
-    btn.disabled = true; st.textContent = "Searching the statutes...";
+    if (!q) { showError(out, { status: 422, data: { error: { message: "Type a question first, then ask." } } }); return; }
+    btn.disabled = true; busy(st, "Searching the statutes");
     try {
       var body = { question: q }; if (state) body.state = state;
       var r = await post("/ask", body);
       if (r.ok) renderAsk(r.data, out); else showError(out, r);
-    } catch (e) { networkError(out); } finally { btn.disabled = false; st.textContent = ""; }
+    } catch (e) { networkError(out); } finally { btn.disabled = false; idle(st); }
   }
 
   // ---------- CHECK MY BUSINESS: risk classifier + statute search in one go ----------
@@ -272,13 +404,13 @@
 
   async function runCheck() {
     var text = $("cdesc").value.trim(), pick = $("cstate").value, out = $("out-check"), btn = $("go-check"), st = $("status-check");
-    if (!text) { showError(out, { status: 422, data: { error: { message: "Please describe what you plan to do first." } } }); return; }
+    if (!text) { showError(out, { status: 422, data: { error: { message: "Describe what you plan to do first, then check." } } }); return; }
     var states = pick === "auto" ? detectStates(text) : (pick ? [pick] : []), note = "";
     if (states.length > 3) { note = "You mentioned " + states.length + " states. Showing the laws for the first 3."; states = states.slice(0, 3); }
     var targets = states.length ? states : [null];                       // null = search the laws of every state
     var question = ("Does this activity require a money transmitter license? " + text).slice(0, 950);
 
-    btn.disabled = true; clear(out); st.textContent = "Checking risk and searching the laws...";
+    btn.disabled = true; clear(out); busy(st, "Checking the risk and searching the laws");
     try {
       var jobs = [post("/classify", { description: text })];
       targets.forEach(function (s) { jobs.push(post("/ask", s ? { question: question, state: s } : { question: question })); });
@@ -289,29 +421,28 @@
         else if (result.value.ok) render(result.value.data, box);
         else showError(box, result.value);
       }
-      out.appendChild(el("h2", null, "1. Risk level (from the classifier)"));
+      out.appendChild(el("h2", null, "Risk level (from the classifier)"));
       var riskBox = el("div"); out.appendChild(riskBox); show1(results[0], riskBox, renderRisk);
 
-      out.appendChild(el("h2", null, "2. What the laws say (from the statutes)"));
+      out.appendChild(el("h2", null, "What the laws say (from the statutes)"));
       if (note) out.appendChild(el("div", "warn", note));
       targets.forEach(function (s, i) {
         var box = el("div"); out.appendChild(box);
         var title = s ? STATES[s] + " (" + s + ")" : "All states in the index";
         show1(results[i + 1], box, function (d, b) { renderAsk(d, b, title); });
       });
-    } catch (e) { networkError(out); } finally { btn.disabled = false; st.textContent = ""; }
+    } catch (e) { networkError(out); } finally { btn.disabled = false; idle(st); }
   }
 
   // ---------- wiring ----------
   EXAMPLES.forEach(function (ex) {
     var b = el("button", "chip", ex[0]); b.type = "button";
-    b.addEventListener("click", function () { $("q").value = ex[0]; $("state").value = ex[1]; });
+    b.addEventListener("click", function () { $("q").value = ex[0]; $("state").value = ex[1]; $("q").focus(); });
     $("chips").appendChild(b);
   });
   $("go-check").addEventListener("click", runCheck);
-  $("go-risk").addEventListener("click", runRisk);
   $("go-ask").addEventListener("click", runAsk);
-  [["cdesc", runCheck], ["desc", runRisk], ["q", runAsk]].forEach(function (p) {
+  [["cdesc", runCheck], ["q", runAsk]].forEach(function (p) {
     $(p[0]).addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") p[1](); });
   });
 </script>
