@@ -41,13 +41,14 @@ Errors are always JSON: `{"error": {"code", "message", "request_id"}}`.
 3. Fill `data/states_template.csv` (header only) and run: `python scripts/load_states.py data/states.csv`
 
 ## The web page (`web/index.html`, served at `/`)
-Three tabs:
+Two tabs:
 1. **Check my business** (the main one): describe what you plan to do ("I will transfer money to family in Texas"). It calls
    `/classify` for the **risk level** and, in parallel, `/ask` for the **laws** of each state it finds in your text
    (or the state you pick). You see the risk, then for each state the answer plus the **documents** with links,
    or **"No documents found"**. If one part fails, the other still shows.
-2. **Risk only**: `/classify` alone (level, probability, reasons, similar examples).
-3. **Ask the statutes**: `/ask` alone, with a state picker and sample questions.
+2. **Ask the statutes**: `/ask` alone, with a state picker and sample questions.
+
+Design: a cheque-and-permit look (security-paper tint, double-rule borders, a rubber stamp for the risk level, a ledger for the documents, a coin per state). Fonts (Old Standard TT, Public Sans) load from Google Fonts and fall back to Georgia/system fonts when offline.
 
 The risk level comes from the classifier (trained on labeled descriptions), not from the law text; the laws are found
 separately by searching the statutes. Neither is legal advice.
