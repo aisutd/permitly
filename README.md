@@ -36,7 +36,7 @@ Then open `permitly-backend/.env` and change `ASK_ANSWER_MODE=llm` to `ASK_ANSWE
 **Frontend**
 
 ```bash
-cd frontend
+cd ../frontend
 npm install
 cp .env.example .env
 ```
