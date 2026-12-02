@@ -1,0 +1,40 @@
+{
+  "risk_level": "medium",
+  "probability": 0.41,
+  "reasons": [
+    "Mentions \"payments\", a phrase common in medium-risk descriptions"
+  ],
+  "probabilities": {
+    "high": 0.33,
+    "medium": 0.41,
+    "low": 0.26
+  },
+  "top_reasons": [
+    {
+      "term": "payments",
+      "weight": 0.08
+    }
+  ],
+  "similar_examples": [
+    {
+      "description": "Mock example: a company that processes payments for other businesses.",
+      "label": "medium",
+      "similarity": 0.07
+    },
+    {
+      "description": "Mock example: a platform with unclear money flows.",
+      "label": "low",
+      "similarity": 0.06
+    },
+    {
+      "description": "Mock example: a service that moves funds between accounts.",
+      "label": "high",
+      "similarity": 0.05
+    }
+  ],
+  "needs_review": true,
+  "warnings": [
+    "few_known_words: only 4 words/phrases match the training data, so this result is unreliable.",
+    "no_close_examples: no labeled example is similar to this description."
+  ]
+}

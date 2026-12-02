@@ -1,0 +1,47 @@
+{
+  "risk_level": "low",
+  "probability": 0.79,
+  "reasons": [
+    "Mentions \"software\", a phrase common in low-risk descriptions",
+    "Mentions \"never\", a phrase common in low-risk descriptions",
+    "Mentions \"monthly\", a phrase common in low-risk descriptions"
+  ],
+  "probabilities": {
+    "high": 0.11,
+    "medium": 0.1,
+    "low": 0.79
+  },
+  "top_reasons": [
+    {
+      "term": "software",
+      "weight": 0.38
+    },
+    {
+      "term": "never",
+      "weight": 0.25
+    },
+    {
+      "term": "monthly",
+      "weight": 0.2
+    }
+  ],
+  "similar_examples": [
+    {
+      "description": "Mock example: accounting software sold by subscription; the company never touches customer money.",
+      "label": "low",
+      "similarity": 0.61
+    },
+    {
+      "description": "Mock example: a dashboard that reads bank data but cannot move money.",
+      "label": "low",
+      "similarity": 0.48
+    },
+    {
+      "description": "Mock example: an online course sold for a flat fee through a card processor.",
+      "label": "low",
+      "similarity": 0.4
+    }
+  ],
+  "needs_review": false,
+  "warnings": []
+}

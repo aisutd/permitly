@@ -1,0 +1,17 @@
+{
+  "code": "FL",
+  "name": "Florida",
+  "bond": {
+    "min": 50000,
+    "max": 2000000,
+    "formula_text": null
+  },
+  "net_worth": {
+    "min": 100000,
+    "text": null
+  },
+  "fees": null,
+  "timeline": "Mock: about 2 months",
+  "source_url": "https://example.com/mock-statute/fl",
+  "last_updated": "2026-10-14"
+}
