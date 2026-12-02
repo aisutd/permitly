@@ -1,0 +1,47 @@
+{
+  "risk_level": "medium",
+  "probability": 0.69,
+  "reasons": [
+    "Mentions \"parents\", a phrase common in medium-risk descriptions",
+    "Mentions \"up front\", a phrase common in medium-risk descriptions",
+    "Mentions \"after the lesson\", a phrase common in medium-risk descriptions"
+  ],
+  "probabilities": {
+    "high": 0.16,
+    "medium": 0.69,
+    "low": 0.15
+  },
+  "top_reasons": [
+    {
+      "term": "parents",
+      "weight": 0.36
+    },
+    {
+      "term": "up front",
+      "weight": 0.29
+    },
+    {
+      "term": "after the lesson",
+      "weight": 0.22
+    }
+  ],
+  "similar_examples": [
+    {
+      "description": "Mock example: a marketplace where buyers pay the platform and the platform pays sellers later.",
+      "label": "medium",
+      "similarity": 0.55
+    },
+    {
+      "description": "Mock example: a ticket resale site that passes payments to sellers after the event.",
+      "label": "medium",
+      "similarity": 0.47
+    },
+    {
+      "description": "Mock example: a freelance site that holds payment until the job is approved.",
+      "label": "medium",
+      "similarity": 0.42
+    }
+  ],
+  "needs_review": false,
+  "warnings": []
+}

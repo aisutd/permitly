@@ -1,0 +1,21 @@
+{
+  "code": "TX",
+  "name": "Texas",
+  "bond": {
+    "min": 100000,
+    "max": 500000,
+    "formula_text": "Mock: a fixed minimum plus a percentage of money transmitted, up to a cap."
+  },
+  "net_worth": {
+    "min": 100000,
+    "text": "Mock: minimum net worth for UI testing only."
+  },
+  "fees": {
+    "application": 1000,
+    "annual": 500,
+    "text": "Mock fee text."
+  },
+  "timeline": "Mock: about 3 months",
+  "source_url": "https://example.com/mock-statute/tx",
+  "last_updated": "2026-10-15"
+}

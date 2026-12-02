@@ -1,0 +1,110 @@
+[
+  {
+    "code": "TX",
+    "name": "Texas",
+    "bond": {
+      "min": 100000,
+      "max": 500000,
+      "formula_text": "Mock: a fixed minimum plus a percentage of money transmitted, up to a cap."
+    },
+    "net_worth": {
+      "min": 100000,
+      "text": "Mock: minimum net worth for UI testing only."
+    },
+    "fees": {
+      "application": 1000,
+      "annual": 500,
+      "text": "Mock fee text."
+    },
+    "timeline": "Mock: about 3 months",
+    "source_url": "https://example.com/mock-statute/tx",
+    "last_updated": "2026-10-15"
+  },
+  {
+    "code": "CA",
+    "name": "California",
+    "bond": {
+      "min": 250000,
+      "max": 7000000,
+      "formula_text": null
+    },
+    "net_worth": {
+      "min": 500000,
+      "text": null
+    },
+    "fees": {
+      "application": 5000,
+      "annual": 2500,
+      "text": null
+    },
+    "timeline": "Mock: about 4 months",
+    "source_url": "https://example.com/mock-statute/ca",
+    "last_updated": "2026-10-12"
+  },
+  {
+    "code": "NY",
+    "name": "New York",
+    "bond": {
+      "min": null,
+      "max": null,
+      "formula_text": "Formula-based; see source"
+    },
+    "net_worth": null,
+    "fees": {
+      "application": 3000,
+      "annual": null,
+      "text": null
+    },
+    "timeline": null,
+    "source_url": "https://example.com/mock-statute/ny",
+    "last_updated": "2026-10-10"
+  },
+  {
+    "code": "FL",
+    "name": "Florida",
+    "bond": {
+      "min": 50000,
+      "max": 2000000,
+      "formula_text": null
+    },
+    "net_worth": {
+      "min": 100000,
+      "text": null
+    },
+    "fees": null,
+    "timeline": "Mock: about 2 months",
+    "source_url": "https://example.com/mock-statute/fl",
+    "last_updated": "2026-10-14"
+  },
+  {
+    "code": "WA",
+    "name": "Washington",
+    "bond": {
+      "min": 10000,
+      "max": 550000,
+      "formula_text": null
+    },
+    "net_worth": {
+      "min": 10000,
+      "text": null
+    },
+    "fees": {
+      "application": 1000,
+      "annual": 1000,
+      "text": null
+    },
+    "timeline": "Mock: about 10 weeks",
+    "source_url": "https://example.com/mock-statute/wa",
+    "last_updated": "2026-10-09"
+  },
+  {
+    "code": "WY",
+    "name": "Wyoming",
+    "bond": null,
+    "net_worth": null,
+    "fees": null,
+    "timeline": null,
+    "source_url": null,
+    "last_updated": null
+  }
+]

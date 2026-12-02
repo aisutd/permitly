@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "llm_unavailable",
+    "message": "The language model did not respond. Please retry.",
+    "request_id": "mock0502"
+  }
+}

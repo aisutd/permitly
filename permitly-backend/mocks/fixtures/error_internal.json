@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "internal_error",
+    "message": "Something went wrong on our side. Please try again.",
+    "request_id": "mock0500"
+  }
+}

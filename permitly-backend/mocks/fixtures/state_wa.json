@@ -1,0 +1,21 @@
+{
+  "code": "WA",
+  "name": "Washington",
+  "bond": {
+    "min": 10000,
+    "max": 550000,
+    "formula_text": null
+  },
+  "net_worth": {
+    "min": 10000,
+    "text": null
+  },
+  "fees": {
+    "application": 1000,
+    "annual": 1000,
+    "text": null
+  },
+  "timeline": "Mock: about 10 weeks",
+  "source_url": "https://example.com/mock-statute/wa",
+  "last_updated": "2026-10-09"
+}
