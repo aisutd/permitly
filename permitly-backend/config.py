@@ -36,7 +36,7 @@ LLM_RETRY_WAIT_SECONDS = _float("LLM_RETRY_WAIT_SECONDS", 5)  # B7: wait before 
 
 # ----- Web server -----
 # Frontend addresses that may call this API (comma separated). "*" = everyone (dev only!).
-ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173").split(",") if o.strip()]
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173,http://localhost:8443").split(",") if o.strip()]
 MAX_DESCRIPTION_CHARS = _int("MAX_DESCRIPTION_CHARS", 2000)   # B3: "too long" limit
 MIN_DESCRIPTION_CHARS = _int("MIN_DESCRIPTION_CHARS", 1)   # openapi.yaml: minLength 1
 
