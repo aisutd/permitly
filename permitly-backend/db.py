@@ -53,11 +53,44 @@ def log_request(row: dict) -> None:
 # ---------------------------------------------------------------------------
 # Task B4: state extraction data (table "states", see supabase/schema.sql)
 # ---------------------------------------------------------------------------
+def merge_requirements(row, requirements):
+    mapping = {
+        "bond_min_usd": "bond_min",
+        "bond_max_usd": "bond_max",
+        "net_worth_min_usd": "net_worth_min",
+        "application_fee_usd": "fee_application",
+        "renewal_fee_usd": "fee_annual",
+    }
+
+    for req in requirements:
+        field = mapping.get(req["field_name"])
+        if field and req["value"] is not None:
+            row[field] = req["value"]
+
+    return row
+
+
 def fetch_states() -> list[dict]:
-    """All rows of the states table, ordered by code."""
-    return get_client().table("states").select("*").order("code").execute().data or []
+    client = get_client()
+    rows = client.table("states").select("*").order("code").execute().data or []
+    requirements = client.table("state_requirements").select("*").execute().data or []
+
+    return [
+        merge_requirements(row, [
+            req for req in requirements
+            if req["state_code"] == row["code"]
+        ])
+        for row in rows
+    ]
 
 
 def fetch_state(code: str) -> dict | None:
-    rows = get_client().table("states").select("*").eq("code", code.upper()).limit(1).execute().data or []
-    return rows[0] if rows else None
+    client = get_client()
+    rows = client.table("states").select("*").eq("code", code.upper()).limit(1).execute().data or []
+
+    if not rows:
+        return None
+
+    requirements = client.table("state_requirements").select("*").eq("state_code", code.upper()).execute().data or []
+
+    return merge_requirements(rows[0], requirements)

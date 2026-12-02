@@ -6,12 +6,8 @@ import {
   useState,
 } from "react";
 import usaMap from "@svg-maps/usa";
-import { ask, classify, getState } from "@/api/client";
-import type { Citation, ClassifyResult, StateDetail } from "@/api/types";
-import florida from "../../permitly-extraction/answer_key/FL.json";
-import kentucky from "../../permitly-extraction/answer_key/KY.json";
-import texas from "../../permitly-extraction/answer_key/TX.json";
-
+import { ask, classify, getStates } from "@/api/client";
+import type { Citation, ClassifyResult } from "@/api/types";
 type NumericField = { value: number | null; note: string };
 
 type StateRecord = {
@@ -32,30 +28,41 @@ type StateRecord = {
 const mapLocations: { id: string; name: string; path: string }[] =
   usaMap.locations;
 
-const stateRecords = new Map<string, StateRecord>([
-  ["fl", {
-    ...florida,
-    sources: [
-      { label: "Florida Statutes, Chapter 560", href: "https://www.leg.state.fl.us/Statutes/index.cfm?App_mode=Display_Statute&URL=0500-0599/0560/0560.html" },
-      { label: "Florida Statutes, § 120.60", href: "https://www.leg.state.fl.us/Statutes/index.cfm?App_mode=Display_Statute&URL=0100-0199/0120/Sections/0120.60.html" },
-    ],
-  }],
-  ["ky", {
-    ...kentucky,
-    sources: [
-      { label: "Kentucky Revised Statutes, Chapter 286", href: "https://apps.legislature.ky.gov/law/statutes/chapter.aspx?id=38627" },
-    ],
-  }],
-  ["tx", {
-    ...texas,
-    sources: [
-      { label: "Texas Finance Code, Chapter 152", href: "https://statutes.capitol.texas.gov/Docs/FI/htm/FI.152.htm" },
-      { label: "Texas Administrative Code, § 33.27 (fees)", href: "https://www.law.cornell.edu/regulations/texas/7-Tex-Admin-Code-SS-33-27" },
-    ],
-    bondFormula: (minimum, maximum) =>
-      `If tangible net worth is 10% of total assets or less, the bond is the greater of ${minimum} or the average daily Texas money transmission liability over the last completed three months, capped at ${maximum}. Above 10%, the bond is ${minimum}.`,
-  }],
-]);
+type LiveState = {
+  code: string;
+  name: string;
+  bond?: { min?: number | null; max?: number | null; formula_text?: string | null } | null;
+  net_worth?: { min?: number | null; text?: string | null } | null;
+  fees?: { application?: number | null; annual?: number | null; text?: string | null } | null;
+  timeline?: string | number | null;
+  source_url?: string | null;
+  last_updated?: string | null;
+};
+
+function toStateRecords(rows: LiveState[]) {
+  const records = new Map<string, StateRecord>();
+  const numeric = (value?: number | null, note?: string | null): NumericField => ({
+    value: typeof value === "number" && Number.isFinite(value) ? value : null,
+    note: note ?? "",
+  });
+  for (const row of rows) {
+    if (!row.bond && !row.net_worth && !row.fees && row.timeline == null) continue;
+    records.set(row.code.toLowerCase(), {
+      record_info: { source_date: row.last_updated ?? "" },
+      fields: {
+        bond_structure: { note: row.bond?.formula_text ?? "" },
+        bond_min_usd: numeric(row.bond?.min),
+        bond_max_usd: numeric(row.bond?.max),
+        net_worth_min_usd: numeric(row.net_worth?.min, row.net_worth?.text),
+        application_fee_usd: numeric(row.fees?.application, row.fees?.text),
+        renewal_fee_usd: numeric(row.fees?.annual),
+        decision_days: numeric(null, row.timeline == null ? "" : typeof row.timeline === "number" ? `${row.timeline} days` : row.timeline),
+      },
+      sources: row.source_url && /^https?:\/\//i.test(row.source_url) ? [{ label: `${row.name} source`, href: row.source_url }] : [],
+    });
+  }
+  return records;
+}
 
 const statesByName = [...mapLocations].sort((first, second) =>
   first.name.localeCompare(second.name),
@@ -88,7 +95,7 @@ function formatAmount(amount: number | null | undefined) {
   return amount == null ? "Unavailable" : usd.format(amount);
 }
 
-function getProfile(stateId: string) {
+function getProfile(stateId: string, stateRecords: Map<string, StateRecord>) {
   const record = stateRecords.get(stateId)?.fields;
   const minimum = record?.bond_min_usd.value;
   const maximum = record?.bond_max_usd.value;
@@ -167,8 +174,8 @@ function StateRequirements({
         <div>
           <dt>Last updated</dt>
           <dd>
-            <strong><time dateTime={sourceDate}>{sourceDateFormat.format(new Date(sourceDate))}</time></strong>
-            <span>Date of the checked-in source snapshot</span>
+            <strong>{sourceDate && Number.isFinite(Date.parse(sourceDate)) ? <time dateTime={sourceDate}>{sourceDateFormat.format(new Date(sourceDate))}</time> : "Unavailable"}</strong>
+            <span>Date supplied by the database</span>
           </dd>
         </div>
       </dl>
@@ -322,10 +329,8 @@ export default function App() {
   const chatOpenerRef = useRef<HTMLElement | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
-  const [stateDetail, setStateDetail] = useState<StateDetail | null>(null);
-  const [detailStatus, setDetailStatus] = useState<
-    "idle" | "loading" | "success" | "error"
-  >("idle");
+  const [stateRecords, setStateRecords] = useState<Map<string, StateRecord>>(() => new Map());
+  const [detailStatus, setDetailStatus] = useState<"loading" | "success" | "error">("loading");
   const [detailError, setDetailError] = useState("");
   const [detailReload, setDetailReload] = useState(0);
 
@@ -338,7 +343,7 @@ export default function App() {
       mapLocations[0],
     [selectedId, defaultState],
   );
-  const selectedProfile = getProfile(selectedState.id);
+  const selectedProfile = getProfile(selectedState.id, stateRecords);
   const selectedRecord = stateRecords.get(selectedState.id);
   const selectedExample =
     examples.find((example) => example.id === selectedExampleId) ?? examples[0];
@@ -346,23 +351,19 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     setDetailStatus("loading");
-    getState(selectedId.toUpperCase())
-      .then((detail) => {
+    getStates()
+      .then((rows) => {
         if (cancelled) return;
-        setStateDetail(detail);
+        setStateRecords(toStateRecords(rows));
         setDetailStatus("success");
       })
       .catch((e) => {
         if (cancelled) return;
-        setDetailError(
-          e instanceof Error ? e.message : "Something went wrong. Please try again.",
-        );
+        setDetailError(e instanceof Error ? e.message : "Unable to load state data.");
         setDetailStatus("error");
       });
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedId, detailReload]);
+    return () => { cancelled = true; };
+  }, [detailReload]);
 
   useEffect(() => {
     const dialog = chatDialogRef.current;
@@ -738,7 +739,7 @@ export default function App() {
               <p className="kicker">State requirements</p>
               <h2>Licensing strictness by state</h2>
             </div>
-            <span className="map-count">{stateRecords.size} states with data</span>
+            <span className="map-count">{detailStatus === "loading" ? "Loading states…" : detailStatus === "error" ? "State data unavailable" : `${stateRecords.size} states with data`}</span>
           </div>
 
           <div className="state-picker">
@@ -756,7 +757,7 @@ export default function App() {
             >
               {statesByName.map((state) => (
                 <option key={state.id} value={state.id}>
-                  {state.name} · {getProfile(state.id).bandName}
+                  {state.name} · {getProfile(state.id, stateRecords).bandName}
                 </option>
               ))}
             </select>
@@ -769,7 +770,7 @@ export default function App() {
               aria-label="Maximum surety bonds by state"
             >
               {mapLocations.map((state) => {
-                const profile = getProfile(state.id);
+                const profile = getProfile(state.id, stateRecords);
                 const summary = stateRecords.has(state.id)
                   ? `${state.name} · Surety bond: ${profile.bond} · Application fee: ${profile.fees}`
                   : `${state.name} · No data`;
@@ -821,7 +822,11 @@ export default function App() {
             <p className="state-band" role="status">
               {selectedState.name} · Maximum bond category: {selectedProfile.bandName}
             </p>
-            {selectedRecord ? (
+            {detailStatus === "loading" ? (
+              <p role="status">Loading state requirements…</p>
+            ) : detailStatus === "error" ? (
+              <div role="alert"><p>{detailError}</p><button type="button" onClick={() => setDetailReload((n) => n + 1)}>Try again</button></div>
+            ) : selectedRecord ? (
               <StateRequirements record={selectedRecord} profile={selectedProfile} />
             ) : (
               <p className="state-detail-empty">
