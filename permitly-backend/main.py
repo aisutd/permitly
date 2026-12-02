@@ -36,6 +36,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 import config
 import db
+import local_states
 import rag_service
 import risk_model
 import states
@@ -292,20 +293,27 @@ def ask(body: AskIn):
         raise ApiError(502, "llm_bad_answer", "The answer could not be verified against the statute text. Please try again.")
 
 
+def _state_source():
+    """Supabase when configured; otherwise the local answer keys; otherwise a clean error."""
+    if db.is_configured():
+        return db
+    if local_states.fetch_states():
+        return local_states
+    raise ApiError(500, "database_unavailable",
+                   "The state database is not configured (SUPABASE_URL / SUPABASE_SERVICE_KEY) "
+                   "and there are no local answer keys in data/state_answer_keys.")
+
+
 @app.get("/states", response_model=None, dependencies=[Depends(rate_limit)])
 def list_states():
-    if not db.is_configured():
-        raise ApiError(500, "database_unavailable", "The state database is not configured (SUPABASE_URL / SUPABASE_SERVICE_KEY).")
-    return [states.row_to_state(row) for row in db.fetch_states()]
+    return [states.row_to_state(row) for row in _state_source().fetch_states()]
 
 
 @app.get("/states/{code}", response_model=None, dependencies=[Depends(rate_limit)])
 def get_state(code: str):
     if not re.fullmatch(r"[A-Za-z]{2}", code):
         raise ApiError(422, "invalid_input", "State code must be two letters, like TX.")
-    if not db.is_configured():
-        raise ApiError(500, "database_unavailable", "The state database is not configured (SUPABASE_URL / SUPABASE_SERVICE_KEY).")
-    row = db.fetch_state(code)
+    row = _state_source().fetch_state(code)
     if row is None:
         raise ApiError(404, "state_not_found", f"No state with code {code.upper()}")
     return states.row_to_state(row)

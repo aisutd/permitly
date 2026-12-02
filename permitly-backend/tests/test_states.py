@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 
 import db
+import local_states
 from tests.contract import check_response
 
 ROWS = [
@@ -65,6 +66,23 @@ def test_bad_code_is_422(client, fake_db):
 
 def test_no_database_gives_clean_503(client, monkeypatch):
     monkeypatch.setattr(db, "is_configured", lambda: False)
+    monkeypatch.setattr(local_states, "fetch_states", lambda: [])
     response = client.get("/states")
     assert response.status_code == 500 and response.json()["error"]["code"] == "database_unavailable"
     check_response("/states", "get", 500, response.json())
+
+
+def test_no_database_serves_local_answer_keys(client, monkeypatch):
+    monkeypatch.setattr(db, "is_configured", lambda: False)
+    rows = client.get("/states").json()
+    assert {"CA", "DE", "FL", "IL", "KY", "TX", "WA"} <= {r["code"] for r in rows}
+    check_response("/states", "get", 200, rows)
+
+    response = client.get("/states/de")
+    assert response.status_code == 200
+    delaware = response.json()
+    assert delaware["name"] == "Delaware"
+    assert delaware["bond"]["min"] == 100000 and delaware["bond"]["max"] == 500000
+    assert delaware["fees"]["application"] == 172.5 and delaware["fees"]["annual"] == 230
+    assert delaware["source_url"].startswith("https://delcode.delaware.gov/")
+    check_response("/states/{code}", "get", 200, delaware)

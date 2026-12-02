@@ -1,6 +1,6 @@
 import { ApiError } from "./errors";
 import { mockAsk, mockClassify, mockGetState, mockGetStates } from "./mocks";
-import type { AskResult, ClassifyResult, RiskLevel, StateDetail, StateSummary } from "./types";
+import type { AskResult, ClassifyResult, RiskLevel, StateInfo } from "./types";
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const USE_MOCKS = import.meta.env.VITE_USE_MOCKS === "true";
@@ -47,43 +47,31 @@ interface BackendAsk {
   found: boolean;
   answer: string | null;
   citations: BackendCitation[];
+  message?: string | null; // why nothing was found, e.g. "select a state"
 }
-
-type BackendGroup = Record<string, number | string | null> | null;
 
 interface BackendState {
   code: string;
   name: string;
-  bond?: BackendGroup;
-  net_worth?: BackendGroup;
-  fees?: BackendGroup;
-  timeline?: string | null;
+  bond: { min: number | null; max: number | null; formula_text: string | null } | null;
+  net_worth: { min: number | null; text: string | null } | null;
+  fees: { application: number | null; annual: number | null; text: string | null } | null;
+  timeline: string | null;
+  source_url: string | null;
+  last_updated: string | null;
 }
 
-const money = (n: unknown) =>
-  typeof n === "number" ? `$${n.toLocaleString("en-US")}` : null;
-
-function stateRequirements(s: BackendState): string[] {
-  const out: string[] = [];
-  if (s.bond) {
-    const range = [money(s.bond.min), money(s.bond.max)].filter(Boolean).join(" – ");
-    const text = (s.bond.formula_text as string | null) ?? (range ? `Surety bond: ${range}` : null);
-    if (text) out.push(text.startsWith("Surety") ? text : `Surety bond: ${text}`);
-  }
-  if (s.net_worth) {
-    const text = (s.net_worth.text as string | null) ?? money(s.net_worth.min);
-    if (text) out.push(`Net worth: ${text}`);
-  }
-  if (s.fees) {
-    const parts = [
-      money(s.fees.application) && `application ${money(s.fees.application)}`,
-      money(s.fees.annual) && `annual ${money(s.fees.annual)}`,
-    ].filter(Boolean);
-    const text = (s.fees.text as string | null) ?? parts.join(", ");
-    if (text) out.push(`Fees: ${text}`);
-  }
-  if (s.timeline) out.push(`Timeline: ${s.timeline}`);
-  return out;
+function toStateInfo(s: BackendState): StateInfo {
+  return {
+    code: s.code,
+    name: s.name,
+    bond: s.bond && { min: s.bond.min, max: s.bond.max, formulaText: s.bond.formula_text },
+    netWorth: s.net_worth && { min: s.net_worth.min, text: s.net_worth.text },
+    fees: s.fees && { application: s.fees.application, annual: s.fees.annual, text: s.fees.text },
+    timeline: s.timeline,
+    sourceUrl: s.source_url,
+    lastUpdated: s.last_updated,
+  };
 }
 
 export async function classify(description: string): Promise<ClassifyResult> {
@@ -101,7 +89,7 @@ export async function ask(question: string, stateCode?: string): Promise<AskResu
     method: "POST",
     body: JSON.stringify({ question, state: stateCode }),
   });
-  if (!r.found || !r.answer) return { status: "not_found" };
+  if (!r.found || !r.answer) return { status: "not_found", message: r.message ?? undefined };
   return {
     status: "answered",
     answer: r.answer,
@@ -115,14 +103,13 @@ export async function ask(question: string, stateCode?: string): Promise<AskResu
   };
 }
 
-export async function getStates(): Promise<StateSummary[]> {
+export async function getStates(): Promise<StateInfo[]> {
   if (USE_MOCKS) return mockGetStates();
   const rows = await request<BackendState[]>("/states");
-  return rows.map(({ code, name }) => ({ code, name }));
+  return rows.map(toStateInfo);
 }
 
-export async function getState(code: string): Promise<StateDetail> {
+export async function getState(code: string): Promise<StateInfo> {
   if (USE_MOCKS) return mockGetState(code);
-  const s = await request<BackendState>(`/states/${code}`);
-  return { code: s.code, name: s.name, requirements: stateRequirements(s) };
+  return toStateInfo(await request<BackendState>(`/states/${code}`));
 }

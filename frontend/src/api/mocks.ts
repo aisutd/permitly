@@ -1,5 +1,5 @@
 import { ApiError } from "./errors";
-import type { AskResult, ClassifyResult, StateDetail, StateSummary } from "./types";
+import type { AskResult, ClassifyResult, StateInfo } from "./types";
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -40,18 +40,24 @@ export async function mockAsk(question: string, stateCode?: string): Promise<Ask
   };
 }
 
-export async function mockGetStates(): Promise<StateSummary[]> {
+const mockState = (code: string, name: string, bondMax: number | null): StateInfo => ({
+  code,
+  name,
+  bond: bondMax == null ? null : { min: 100000, max: bondMax, formulaText: "Sample bond rule" },
+  netWorth: { min: 100000, text: null },
+  fees: { application: 500, annual: 250, text: null },
+  timeline: "90 days after the application is complete.",
+  sourceUrl: "https://example.com/statute",
+  lastUpdated: "2026-11-01",
+});
+
+export async function mockGetStates(): Promise<StateInfo[]> {
   await sleep(500);
-  return [
-    { code: "TX", name: "Texas" },
-    { code: "CA", name: "California" },
-    { code: "NY", name: "New York" },
-  ];
+  return [mockState("TX", "Texas", 500000), mockState("CA", "California", 7000000), mockState("NY", "New York", null)];
 }
 
-export async function mockGetState(code: string): Promise<StateDetail> {
+export async function mockGetState(code: string): Promise<StateInfo> {
   await sleep(500);
   if (code === "FL") throw new ApiError("Couldn't load Florida's requirements. Please try again.");
-  if (code === "WY") return { code, name: code, requirements: [] };
-  return { code, name: code, requirements: ["Sample requirement"] };
+  return mockState(code, code, 500000);
 }
