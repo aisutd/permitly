@@ -1,0 +1,21 @@
+{
+  "code": "CA",
+  "name": "California",
+  "bond": {
+    "min": 250000,
+    "max": 7000000,
+    "formula_text": null
+  },
+  "net_worth": {
+    "min": 500000,
+    "text": null
+  },
+  "fees": {
+    "application": 5000,
+    "annual": 2500,
+    "text": null
+  },
+  "timeline": "Mock: about 4 months",
+  "source_url": "https://example.com/mock-statute/ca",
+  "last_updated": "2026-10-12"
+}

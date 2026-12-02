@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "invalid_input",
+    "message": "The model could not understand this description. Please write in English about what the business does with money.",
+    "request_id": "mock0422"
+  }
+}

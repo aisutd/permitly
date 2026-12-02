@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "state_not_found",
+    "message": "No state with code ZZ",
+    "request_id": "mock0404"
+  }
+}

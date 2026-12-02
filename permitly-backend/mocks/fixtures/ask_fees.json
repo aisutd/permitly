@@ -1,0 +1,13 @@
+{
+  "found": true,
+  "answer": "Mock answer: the statute likely sets an application fee and an annual renewal fee [1]. This is placeholder text for UI testing.",
+  "citations": [
+    {
+      "state": "TX",
+      "section": "Sec. 152.309.",
+      "source_url": "https://example.com/mock-statute/tx",
+      "chunk_id": "mock-tx-chunk-0051",
+      "retrieval_date": "2026-11-10"
+    }
+  ]
+}
