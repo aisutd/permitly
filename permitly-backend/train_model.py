@@ -16,8 +16,8 @@ Optional (similar examples by meaning instead of by words):
   python train_model.py --data data/labeled_descriptions.csv --similar-examples embeddings
 
 The data file can be .csv or .json. It needs a text column (description) and a
-risk column with High / Medium / Low. Any other column (why, source_file, ...)
-is IGNORED, so it can never leak into the model.
+risk column with High / Medium / Low. An optional source_file column groups
+examples for evaluation and is never used as a training feature.
 """
 
 import argparse
@@ -30,7 +30,7 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, make_scorer, recall_score
-from sklearn.model_selection import StratifiedKFold, cross_val_predict, cross_val_score, train_test_split
+from sklearn.model_selection import LeaveOneGroupOut, StratifiedKFold, cross_val_predict, cross_val_score, train_test_split
 from sklearn.neighbors import NearestNeighbors
 from sklearn.pipeline import make_pipeline
 
@@ -75,12 +75,13 @@ def load_data(path: str) -> pd.DataFrame:
         raise SystemExit(f"No text column found. Columns: {list(df.columns)}")
     label_col = pick_label_column(df)
 
-    ignored = [c for c in df.columns if c not in (text_col, label_col)]
+    columns = [text_col, label_col]
+    if "source_file" in df.columns:
+        columns.append("source_file")
     print(f"Using '{text_col}' as the text and '{label_col}' as the label.")
-    print(f"Ignoring columns: {ignored}\n")
-
-    df = df[[text_col, label_col]].rename(columns={text_col: "description", label_col: "label"})
-    df = df.dropna().copy()
+    print(f"Ignoring columns: {[c for c in df.columns if c not in columns]}\n")
+    df = df[columns].rename(columns={text_col: "description", label_col: "label"})
+    df = df.dropna(subset=["description", "label"]).copy()
     df["description"] = df["description"].astype(str).str.strip()
     df["label"] = df["label"].astype(str).str.strip().str.capitalize()  # "high" -> "High"
     df = df[df["description"] != ""].drop_duplicates(subset="description")
@@ -133,6 +134,7 @@ def fold_scores(name: str, estimator, X, y, cv) -> None:
 # cross-validation showed that only hurt Low/Medium recall without helping High recall.
 # See STATUS.md, section "Classifier comparison".)
 CLASS_WEIGHT = {"High": 1.5, "Medium": 1.0, "Low": 1.0}
+EMBEDDING_WEIGHT = 0.5
 
 
 def new_logistic_regression() -> LogisticRegression:
@@ -192,7 +194,7 @@ def main(data_path: str, model_type: str, compare: bool, similar: str = "tfidf")
     # Only runs with --compare (or --model embeddings).
     # -----------------------------------------------------------------------
     X_emb = None
-    if compare or model_type == "embeddings" or similar == "embeddings":
+    if compare or model_type in {"embeddings", "hybrid"} or similar == "embeddings":
         print("Creating embeddings (the first run downloads a small model, please wait)...")
         X_emb = risk_model.embed(texts)
         emb_clf = new_logistic_regression().fit(X_emb[train_idx], labels[train_idx])
@@ -202,6 +204,25 @@ def main(data_path: str, model_type: str, compare: bool, similar: str = "tfidf")
                 "CV Embeddings + LogReg", labels,
                 cross_val_predict(new_logistic_regression(), X_emb, labels, cv=cv)))
             fold_scores("Embeddings + LogReg", new_logistic_regression(), X_emb, labels, cv)
+
+    if model_type == "hybrid":
+        if "source_file" in df and df["source_file"].nunique() > 1:
+            groups = df["source_file"].fillna("unknown")
+            splits = list(LeaveOneGroupOut().split(texts, labels, groups))
+        else:
+            splits = list(cv.split(texts, labels))
+        word_predictions = np.empty_like(labels)
+        hybrid_predictions = np.empty_like(labels)
+        for train, test in splits:
+            vectorizer = new_vectorizer()
+            train_words = vectorizer.fit_transform(df["description"].iloc[train])
+            test_words = vectorizer.transform(df["description"].iloc[test])
+            word_predictions[test] = new_logistic_regression().fit(train_words, labels[train]).predict(test_words)
+            train_features = risk_model.hybrid_features(train_words, X_emb[train], EMBEDDING_WEIGHT)
+            test_features = risk_model.hybrid_features(test_words, X_emb[test], EMBEDDING_WEIGHT)
+            hybrid_predictions[test] = new_logistic_regression().fit(train_features, labels[train]).predict(test_features)
+        evaluate("Grouped evaluation: TF-IDF baseline", labels, word_predictions)
+        evaluate("Grouped evaluation: TF-IDF + embeddings", labels, hybrid_predictions)
 
     # -----------------------------------------------------------------------
     # STEP 6 (Task 5): Print the comparison table.
@@ -221,14 +242,18 @@ def main(data_path: str, model_type: str, compare: bool, similar: str = "tfidf")
     #   nn  = kNN                 -> finds the 3 most similar labeled examples
     # -----------------------------------------------------------------------
     extra = {}
-    if model_type == "tfidf":
+    if model_type in {"tfidf", "hybrid"}:
         vectorizer = new_vectorizer()
         X_final = vectorizer.fit_transform(texts)
         extra["vectorizer"] = vectorizer  # saved so the API converts text the same way
     else:
         X_final = X_emb
 
-    final_clf = new_logistic_regression().fit(X_final, labels)
+    classifier_features = X_final
+    if model_type == "hybrid":
+        extra["embedding_weight"] = EMBEDDING_WEIGHT
+        classifier_features = risk_model.hybrid_features(X_final, X_emb, EMBEDDING_WEIGHT)
+    final_clf = new_logistic_regression().fit(classifier_features, labels)
     nn = NearestNeighbors(n_neighbors=min(3, len(df)), metric="cosine", algorithm="brute").fit(X_final)
 
     if similar == "embeddings":
@@ -246,7 +271,7 @@ def main(data_path: str, model_type: str, compare: bool, similar: str = "tfidf")
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", default="data/labeled_descriptions.csv", help="Path to labeled .csv or .json")
-    parser.add_argument("--model", choices=["tfidf", "embeddings"], default="tfidf",
+    parser.add_argument("--model", choices=["tfidf", "embeddings", "hybrid"], default="tfidf",
                         help="Which model to SAVE for the API (default: tfidf)")
     parser.add_argument("--compare", action="store_true",
                         help="Also train + score the embeddings model (needs sentence-transformers)")

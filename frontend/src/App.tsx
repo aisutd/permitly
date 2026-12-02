@@ -187,6 +187,12 @@ const classifierResults = {
   unclear: "Unclear",
 } as const;
 
+const liveRiskClasses = {
+  high: "license-likely",
+  medium: "unclear",
+  low: "likely-exempt",
+} as const;
+
 const examples = [
   {
     id: "remittance",
@@ -212,6 +218,7 @@ const examples = [
 
 type Assessment = {
   result: keyof typeof classifierResults;
+  riskLevel?: ClassifyResult["risk_level"];
   confidence: string;
   reason: string;
   chips: readonly string[];
@@ -238,28 +245,27 @@ type ChatMessage =
       stateCode: string;
     };
 
-// convertor to translate the diff words to API and Figma Make
 function toAssessment(result: ClassifyResult): Assessment {
-  const p = result.probability;
-  const confidence =
-    p >= 0.8 || p <= 0.2 ? "High" : p >= 0.65 || p <= 0.35 ? "Medium" : "Low";
   const [firstReason, ...otherReasons] = result.reasons;
 
   return {
-    result:
-      result.risk === "high"
-        ? "license-likely"
-        : result.risk === "low"
-          ? "likely-exempt"
-          : "unclear",
-    confidence,
+    result: liveRiskClasses[result.risk_level],
+    riskLevel: result.risk_level,
+    confidence: new Intl.NumberFormat("en-US", {
+      style: "percent",
+      maximumFractionDigits: 1,
+    }).format(result.probability),
     reason: firstReason ?? "No explanation was returned.",
-    chips:
-      otherReasons.length > 0
-        ? otherReasons
-        : [`${Math.round(p * 100)}% likelihood`],
+    chips: otherReasons,
     demo: false,
   };
+}
+
+function assessmentLabel(assessment: Assessment) {
+  const level = assessment.riskLevel;
+  return level
+    ? `${level[0].toUpperCase()}${level.slice(1)} risk`
+    : classifierResults[assessment.result];
 }
 
 const suggestedQuestions = [
@@ -634,7 +640,7 @@ export default function App() {
               <p className="sr-only" role="status">
                 {isAssessing
                   ? "Checking state statutes…"
-                  : !assessError && `Classifier result: ${classifierResults[assessment.result]}. Confidence: ${assessment.confidence}. ${assessment.reason}`}
+                  : !assessError && `Classifier result: ${assessmentLabel(assessment)}. ${assessment.demo ? "Confidence" : "Model probability"}: ${assessment.confidence}. ${assessment.reason}`}
               </p>
               {assessError && !isAssessing && (
                 <div role="alert" className="assessment-error">
@@ -666,10 +672,10 @@ export default function App() {
                       <div className="classifier-output">
                         <strong className={`risk-badge ${assessment.result}`}>
                           <span aria-hidden="true" />
-                          {classifierResults[assessment.result]}
+                          {assessmentLabel(assessment)}
                         </strong>
                         <span className="confidence">
-                          Confidence: {assessment.confidence}
+                          {assessment.demo ? "Confidence" : "Model probability"}: {assessment.confidence}
                         </span>
                       </div>
                       {assessment.demo && (

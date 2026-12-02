@@ -9,15 +9,15 @@ export async function mockClassify(description: string): Promise<ClassifyResult>
   if (d.includes("error")) throw new ApiError("The classifier is unavailable. Please try again.");
   if (d.includes("remit") || d.includes("money") || d.includes("transfer")) {
     return {
-      risk: "high",
+      risk_level: "high",
       probability: 0.92,
       reasons: ["Moves money on behalf of customers", "Mentions cross-border transfers"],
     };
   }
   if (d.includes("bake") || d.includes("sell")) {
-    return { risk: "low", probability: 0.12, reasons: ["Sells goods only; no money transmission"] };
+    return { risk_level: "low", probability: 0.88, reasons: ["Sells goods only; no money transmission"] };
   }
-  return { risk: "medium", probability: 0.55, reasons: ["Description is ambiguous"] };
+  return { risk_level: "medium", probability: 0.55, reasons: ["Description is ambiguous"] };
 }
 
 export async function mockAsk(question: string, stateCode?: string): Promise<AskResult> {

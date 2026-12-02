@@ -60,12 +60,6 @@ async def lifespan(app: FastAPI):
         bundle = risk_model.load_model()
         log.info("Classifier (%s) loaded in %.2f s", bundle.get("model_type", "?"), time.perf_counter() - started)
 
-        # Embedding model: only loaded when it is needed (embeddings classifier, or the
-        # future RAG search). It is the slow one, so we pay the cost here, not in a request.
-        if bundle.get("model_type") == "embeddings" or config.PRELOAD_EMBEDDINGS:
-            t = time.perf_counter()
-            risk_model.embed(["warm up"])
-            log.info("Embedding model loaded in %.2f s", time.perf_counter() - t)
     except FileNotFoundError:
         log.warning("No trained model yet. Run: python train_model.py  (/classify returns a not-ready error until then)")
     except Exception as error:  # noqa: BLE001 - a bad model file must not stop the server from starting
@@ -80,6 +74,14 @@ async def lifespan(app: FastAPI):
         log.warning("RAG not available: %s  (/ask returns a not-ready error until it is)", error)
     except Exception as error:  # noqa: BLE001
         log.error("Could not load RAG: %s", type(error).__name__)
+    if risk_model.is_loaded() and (
+        bundle.get("model_type") in {"embeddings", "hybrid"} or config.PRELOAD_EMBEDDINGS
+    ):
+        try:
+            # RAG supplies the shared encoder when its index is available.
+            risk_model.embed(["warm up"])
+        except Exception as error:  # noqa: BLE001
+            log.error("Could not warm up classifier embeddings: %s", type(error).__name__)
     log.info("Startup finished in %.2f s", time.perf_counter() - started)
     yield
 

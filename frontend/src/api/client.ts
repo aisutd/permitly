@@ -18,7 +18,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const body = await res.json().catch(() => null);
-    throw new ApiError(body?.message ?? "Something went wrong. Please try again.");
+    throw new ApiError(body?.error?.message ?? body?.message ?? "Something went wrong. Please try again.");
   }
   return (await res.json()) as T;
 }

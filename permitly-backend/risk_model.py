@@ -5,9 +5,7 @@ Uses the TRAINED model to:
   (a) predict general_risk  -> High / Medium / Low   (Logistic Regression)
   (b) find the 3 most similar labeled examples        (kNN = k-nearest neighbors)
 
-Two ways to turn text into numbers are supported:
-  "tfidf"      = word counts (light and free, runs on a free server)   <- default
-  "embeddings" = sentence meaning (heavier, needs: pip install sentence-transformers)
+Text features can use TF-IDF, sentence embeddings, or both.
 
 This file does NOT train anything. Training happens in train_model.py.
 """
@@ -17,12 +15,14 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+from scipy.sparse import hstack
 from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+from sklearn.preprocessing import normalize
 
 log = logging.getLogger("permitly.risk")
 
 # Where the trained model is saved (train_model.py creates this file).
-MODEL_PATH = Path("models/risk_model.joblib")
+MODEL_PATH = Path(__file__).resolve().parent / "models" / "risk_model.joblib"
 
 # Only used when model_type = "embeddings".
 EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
@@ -49,7 +49,10 @@ def embed(texts: list[str]) -> np.ndarray:
             raise RuntimeError(
                 "Embeddings need an extra library. Run:  pip install sentence-transformers"
             )
-        _embedder = SentenceTransformer(EMBED_MODEL_NAME)
+        try:
+            _embedder = SentenceTransformer(EMBED_MODEL_NAME, local_files_only=True)
+        except OSError:
+            _embedder = SentenceTransformer(EMBED_MODEL_NAME)
     return _embedder.encode(texts, normalize_embeddings=True)
 
 
@@ -88,12 +91,13 @@ def top_reasons(bundle: dict, vector, label: str, n: int = TOP_REASONS) -> list[
     all labels (because Logistic Regression only cares about differences between labels).
     We return the words with the biggest positive push.
     """
-    if bundle.get("model_type", "embeddings") != "tfidf" or "vectorizer" not in bundle:
+    if "vectorizer" not in bundle:
         return []  # embeddings are 384 anonymous numbers: no readable words to show
 
     clf = bundle["clf"]
     class_index = list(clf.classes_).index(label)
-    pull = clf.coef_[class_index] - clf.coef_.mean(axis=0)  # one number per word
+    word_weights = clf.coef_[:, :vector.shape[1]]
+    pull = word_weights[class_index] - word_weights.mean(axis=0)
 
     names = bundle["vectorizer"].get_feature_names_out()
     row = vector.tocoo()
@@ -107,9 +111,14 @@ def top_reasons(bundle: dict, vector, label: str, n: int = TOP_REASONS) -> list[
 
 def _to_numbers(bundle: dict, texts: list[str]):
     """Convert text to numbers the SAME way the model was trained."""
-    if bundle.get("model_type", "embeddings") == "tfidf":
+    if "vectorizer" in bundle:
         return bundle["vectorizer"].transform(texts)
     return embed(texts)
+
+
+def hybrid_features(words, sentences, weight: float):
+    """Combine normalized word features with weighted sentence features."""
+    return normalize(hstack([words, sentences * weight], format="csr"))
 
 
 def predict_risk(description: str) -> dict:
@@ -136,11 +145,16 @@ def predict_risk(description: str) -> dict:
             ],
         }
 
-    # (a) Logistic Regression: pick the label with the highest probability.
+    # Keep word features for examples and explanations, and add sentence features
+    # for classification when the fitted bundle includes them.
+    weight = bundle.get("embedding_weight")
+    classifier_vector = (
+        hybrid_features(vector, embed([description]), weight) if weight is not None else vector
+    )
     clf = bundle["clf"]
-    label = clf.predict(vector)[0]
+    label = clf.predict(classifier_vector)[0]
     probabilities = {
-        cls: round(float(p), 3) for cls, p in zip(clf.classes_, clf.predict_proba(vector)[0])
+        cls: round(float(p), 3) for cls, p in zip(clf.classes_, clf.predict_proba(classifier_vector)[0])
     }
 
     # (b) kNN: find the closest labeled descriptions.
@@ -183,7 +197,7 @@ def predict_risk(description: str) -> dict:
     return {
         "general_risk": str(label),
         "probabilities": probabilities,
-        "top_reasons": top_reasons(bundle, vector, str(label)),
+        "top_reasons": top_reasons(bundle, classifier_vector[:, :vector.shape[1]], str(label)),
         "similar_examples": similar_examples,
         "needs_review": bool(warnings),
         "warnings": warnings,

@@ -30,6 +30,26 @@ def test_classify_three_risk_levels(client, text, expected):
     assert "X-Request-ID" in response.headers
 
 
+@pytest.mark.parametrize(
+    "description, expected",
+    [
+        ("We operate a remittance service that receives money from customers and transfers it internationally.", "high"),
+        ("Families give us cash here and their relatives pick up the equivalent in local currency in a different country.", "high"),
+        (
+            "A restaurant names us its collection agent in a written contract. The diner has paid the restaurant once "
+            "we accept payment, and the checkout processor settles straight to the restaurant. We never hold the restaurant's funds.",
+            "low",
+        ),
+    ],
+)
+def test_classify_distinguishes_remittance_from_collection_agent(client, description, expected):
+    response = client.post("/classify", json={"description": description})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["risk_level"] == expected
+    assert data["probability"] == data["probabilities"][expected]
+
+
 @pytest.mark.parametrize("text", ["", "   ", "12345 67890 !!!!"])
 def test_classify_rejects_bad_input(client, text):
     response = client.post("/classify", json={"description": text})

@@ -1,8 +1,8 @@
 export type RiskLevel = "high" | "medium" | "low";
 
 export interface ClassifyResult {
-  risk: RiskLevel;
-  probability: number; // 0 to 1
+  risk_level: RiskLevel;
+  probability: number; // Probability assigned to risk_level, from 0 to 1
   reasons: string[];
 }
 

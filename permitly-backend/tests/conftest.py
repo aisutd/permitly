@@ -14,7 +14,7 @@ def trained_model():
     import risk_model
 
     if not risk_model.MODEL_PATH.exists():
-        subprocess.run([sys.executable, "train_model.py", "--data", "data/labeled_descriptions.csv"],
+        subprocess.run([sys.executable, "train_model.py", "--model", "hybrid"],
                        cwd=ROOT, check=True, capture_output=True)
 
 

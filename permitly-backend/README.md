@@ -14,15 +14,14 @@ Errors are always JSON: `{"error": {"code", "message", "request_id"}}`.
 
 ## Setup (once, VS Code terminal)
 1. `python3 -m venv venv` then `source venv/bin/activate` (Windows: `venv\Scripts\activate`)
-2. `pip install -r requirements.txt`   (classifier + API; enough for `/classify`, `/states`)
-3. For `/ask` also: `pip install -r requirements-rag.txt`   (heavy: installs PyTorch)
-4. Copy `.env.example` to `.env` and fill it in. NEVER commit `.env`.
+2. `pip install -r requirements-rag.txt` installs the API and the shared sentence encoder for the hybrid classifier and chatbot.
+3. Copy `.env.example` to `.env` and fill it in. NEVER commit `.env`.
 
 ## Run
-1. `python train_model.py --data data/labeled_descriptions.csv`   -> `models/risk_model.joblib`
+1. `python train_model.py --data data/labeled_descriptions.csv --model hybrid` writes `models/risk_model.joblib`. The hybrid classifier uses the same sentence encoder as the chatbot.
    (optional: add `--similar-examples embeddings` to find similar examples by meaning)
 2. `uvicorn main:app --reload`   -> http://127.0.0.1:8000 (the web page) and /docs
-3. Tests: `pytest -q`   (no keys, no internet; the `/ask` tests need `requirements-rag.txt`, otherwise they are skipped)
+3. Tests: `pytest -q`. The first run on a fresh machine may download the sentence encoder.
 
 ## RAG (`/ask`) - the teammate's code lives in `rag/`
 1. Build the statute index (internet needed, downloads the embedding model the first time):
@@ -62,5 +61,6 @@ separately by searching the statutes. Neither is legal advice.
 
 ## Deploy (Render / Railway / Fly)
 Start: `uvicorn main:app --host 0.0.0.0 --port $PORT`. Add every variable of `.env.example`,
-set `TRUST_PROXY=true` and `ALLOWED_ORIGINS`. The server needs `models/risk_model.joblib` and, for `/ask`,
+set `TRUST_PROXY=true` and `ALLOWED_ORIGINS`. Install `requirements-rag.txt` for the hybrid classifier.
+The server needs `models/risk_model.joblib` and, for `/ask`,
 the Chroma index (`rag/.chroma`, build it with `python rag/cli.py ingest` in the build step) plus RAM for PyTorch.
